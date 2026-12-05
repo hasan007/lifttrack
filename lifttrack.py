@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""lifttrack: turn plain-text workout notes into InfluxDB line protocol.
+
+Note format (one note per workout):
+
+    Title:   [who] YYYY-MM-DD [label]        e.g.  "sam 2026-12-05 Push"
+    Lines:   exercise  WEIGHTxREPS [WEIGHTxREPS ...]
+             WEIGHTxREPSxSETS  means that many identical sets
+             bw 182            logs bodyweight
+
+Sources (pick one):
+    --notes       read a folder in the macOS Notes app (needs macOS)
+    --dir DIR     read *.txt / *.md files; the file name (without extension) is the title
+    --file FILE   read one file; the first line is the title
+    --stdin       same as --file but from standard input
+
+Output goes to stdout (for Telegraf's exec input), or use --push to POST
+directly to InfluxDB v2's write API.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+TITLE_RE = re.compile(r"^\s*(?:([A-Za-z][\w-]*)\s+)?(\d{4}-\d{2}-\d{2})\b\s*(.*)$")
+SET_RE = re.compile(r"^(\d+(?:\.\d+)?)[x×](\d+)(?:[x×](\d+))?$", re.IGNORECASE)
+BW_RE = re.compile(r"^(?:bw|bodyweight)\s+(\d+(?:\.\d+)?)\s*(?:lbs?|kg)?\s*$", re.IGNORECASE)
+
+APPLESCRIPT = r'''
+on run argv
+    set folderName to item 1 of argv
+    set out to ""
+    tell application "Notes"
+        repeat with n in (notes of folder folderName)
+            set out to out & (name of n) & (character id 31) & (plaintext of n) & (character id 30)
+        end repeat
+    end tell
+    return out
+end run
+'''
+
+
+def slug(text: str) -> str:
+    """Make a safe InfluxDB tag value: lowercase letters, digits and hyphens."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def e1rm(weight: float, reps: int) -> float:
+    """Epley estimated one-rep max."""
+    return round(weight if reps <= 1 else weight * (1 + reps / 30), 1)
+
+
+def fmt(x: float) -> str:
+    return repr(float(x))
+
+
+def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> list[str]:
+    """Parse one note into InfluxDB line-protocol lines."""
+    m = TITLE_RE.match(title.strip())
+    if not m:
+        warn(f"skipping note, title has no YYYY-MM-DD date: {title!r}")
+        return []
+    who = slug(m.group(1) or default_who)
+    if not who:
+        warn(f"skipping note, no name in title and no default: {title!r}")
+        return []
+    try:
+        day = datetime.strptime(m.group(2), "%Y-%m-%d").replace(hour=12, tzinfo=timezone.utc)
+    except ValueError:
+        warn(f"skipping note, invalid date: {title!r}")
+        return []
+    base_ns = int(day.timestamp()) * 1_000_000_000
+
+    lines: list[str] = []
+    counters: dict[str, int] = {}  # per-exercise set counter keeps timestamps unique
+    for raw in body.replace("\r", "\n").split("\n"):
+        line = raw.strip()
+        if not line or line.strip() == title.strip():
+            continue
+        bw = BW_RE.match(line)
+        if bw:
+            lines.append(f"bodyweight,who={who} weight={fmt(float(bw.group(1)))} {base_ns}")
+            continue
+        tokens = line.split()
+        name_parts, sets, bad = [], [], []
+        for tok in tokens:
+            sm = SET_RE.match(tok)
+            if sm:
+                sets.append(sm)
+            elif sets:
+                bad.append(tok)  # junk after the first set
+            else:
+                name_parts.append(tok)
+        if not sets:
+            continue  # comment / header line
+        if bad:
+            warn(f"ignoring {bad} in line {line!r}")
+        exercise = slug(" ".join(name_parts))
+        if not exercise:
+            warn(f"set data with no exercise name: {line!r}")
+            continue
+        for sm in sets:
+            weight, reps = float(sm.group(1)), int(sm.group(2))
+            for _ in range(int(sm.group(3) or 1)):
+                n = counters[exercise] = counters.get(exercise, 0) + 1
+                ts = base_ns + n * 1_000_000_000
+                lines.append(
+                    f"lift,who={who},exercise={exercise} "
+                    f"weight={fmt(weight)},reps={reps}i,set={n}i,"
+                    f"e1rm={fmt(e1rm(weight, reps))},volume={fmt(weight * reps)} {ts}"
+                )
+    return lines
+
+
+def read_apple_notes(folder: str) -> list[tuple[str, str]]:
+    res = subprocess.run(
+        ["osascript", "-e", APPLESCRIPT, folder],
+        capture_output=True, text=True, timeout=60,
+    )
+    if res.returncode != 0:
+        raise RuntimeError(f"osascript failed: {res.stderr.strip()}")
+    notes = []
+    for chunk in res.stdout.split("\x1e"):
+        if "\x1f" in chunk:
+            title, body = chunk.split("\x1f", 1)
+            notes.append((title.strip(), body))
+    return notes
+
+
+def read_dir(path: str) -> list[tuple[str, str]]:
+    out = []
+    for p in sorted(Path(path).iterdir()):
+        if p.suffix.lower() in (".txt", ".md") and p.is_file():
+            out.append((p.stem, p.read_text(encoding="utf-8")))
+    return out
+
+
+def read_text(text: str) -> list[tuple[str, str]]:
+    first, _, rest = text.partition("\n")
+    return [(first.strip(), text)]
+
+
+def push(lines: list[str], url: str, org: str, bucket: str, token: str) -> None:
+    q = urllib.parse.urlencode({"org": org, "bucket": bucket, "precision": "ns"})
+    req = urllib.request.Request(
+        f"{url.rstrip('/')}/api/v2/write?{q}",
+        data="\n".join(lines).encode(),
+        headers={"Authorization": f"Token {token}", "Content-Type": "text/plain; charset=utf-8"},
+        method="POST",
+    )
+    try:
+        urllib.request.urlopen(req, timeout=30).close()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"InfluxDB returned {e.code}: {e.read().decode(errors='replace')}") from e
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--notes", action="store_true", help="read a macOS Notes folder")
+    src.add_argument("--dir", help="directory of .txt/.md files")
+    src.add_argument("--file", help="single note file")
+    src.add_argument("--stdin", action="store_true", help="read one note from stdin")
+    ap.add_argument("--folder", default=os.environ.get("LIFT_FOLDER", "Lifting"),
+                    help="Notes folder name (default: $LIFT_FOLDER or 'Lifting')")
+    ap.add_argument("--who", default=os.environ.get("LIFT_WHO", ""),
+                    help="default athlete name if the note title has none (default: $LIFT_WHO)")
+    ap.add_argument("--push", action="store_true",
+                    help="POST to InfluxDB (uses INFLUX_URL, INFLUX_ORG, INFLUX_BUCKET, INFLUX_TOKEN)")
+    args = ap.parse_args(argv)
+
+    def warn(msg: str) -> None:
+        print(f"lifttrack: {msg}", file=sys.stderr)
+
+    if args.notes:
+        notes = read_apple_notes(args.folder)
+    elif args.dir:
+        notes = read_dir(args.dir)
+    elif args.file:
+        notes = read_text(Path(args.file).read_text(encoding="utf-8"))
+    else:
+        notes = read_text(sys.stdin.read())
+
+    out: list[str] = []
+    for title, body in notes:
+        out.extend(parse_note(title, body, args.who, warn))
+
+    if args.push:
+        if not out:
+            warn("nothing to push")
+            return 0
+        env = {k: os.environ.get(k, "") for k in ("INFLUX_ORG", "INFLUX_BUCKET", "INFLUX_TOKEN")}
+        missing = [k for k, v in env.items() if not v]
+        if missing:
+            warn(f"missing environment variables: {', '.join(missing)}")
+            return 2
+        push(out, os.environ.get("INFLUX_URL", "http://127.0.0.1:8086"),
+             env["INFLUX_ORG"], env["INFLUX_BUCKET"], env["INFLUX_TOKEN"])
+        warn(f"pushed {len(out)} points")
+    else:
+        print("\n".join(out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

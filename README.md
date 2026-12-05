@@ -1,0 +1,80 @@
+# lifttrack
+
+Log workouts as plain text in the iPhone Notes app, then chart your progress (and a friend's) with free tools on a Mac: Telegraf, InfluxDB and the InfluxDB web UI.
+
+```
+iPhone Notes --iCloud--> Mac Notes --osascript--> lifttrack.py --Telegraf--> InfluxDB --> charts
+```
+
+## Note format
+
+One note per workout, in an iCloud Notes folder called `Lifting`.
+
+**Title:** `name YYYY-MM-DD label`, for example `sam 2026-12-05 Push`. The name tags the data, so two people can share one folder. If the name is left out, `$LIFT_WHO` is used.
+
+**Body:** one exercise per line, then its sets as `weight x reps`.
+
+```
+bench 135x8 145x6 155x5
+ohp 95x8x3          <- weight x reps x number of sets (3 sets of 8 at 95)
+incline db 50x10 50x9
+bw 182              <- bodyweight
+felt strong today   <- lines with no sets are ignored
+```
+
+Each set is stored with its weight, reps, volume (weight x reps) and estimated 1RM (Epley formula). Use whatever unit you like, as long as you're consistent. The tool never converts units.
+
+## Setup (macOS)
+
+```bash
+git clone <this repo> && cd lifttrack
+python3 -m unittest discover tests      # optional: run the tests
+bash scripts/setup.sh                   # installs and configures everything, prints the next steps
+```
+
+Requires Python 3.9+ and [Homebrew](https://brew.sh). The setup script installs `influxdb` (v2.x), `influxdb-cli` and `telegraf`.
+
+Try the parser without any of that:
+
+```bash
+python3 lifttrack.py --file my-note.txt          # prints line protocol
+python3 lifttrack.py --notes --who sam           # reads the Notes folder
+```
+
+## Charts
+
+Open <http://localhost:8086>, go to Data Explorer, switch to the Script Editor and paste queries from `queries.flux`. Save the ones you like to a dashboard.
+
+## Sharing with a friend
+
+1. In Notes, right-click the `Lifting` folder > Share Folder and invite your friend.
+2. You each start your note titles with your own name.
+3. One Mac runs the stack and reads both people's notes. Every query groups by `who`, so you get one line per person.
+4. To show them the dashboard, use [Tailscale](https://tailscale.com) (free personal tier) and have them open `http://<your-mac-tailscale-name>:8086`. Anyone you let into that InfluxDB can see everything in it, so only share with people you trust.
+
+If your friend doesn't use Apple Notes, they can keep `.txt` files (named like the titles above) in a shared folder, and you run `python3 lifttrack.py --dir /path/to/folder`. You can run that alongside `--notes`; add a second `[[inputs.exec]]` block to the Telegraf config.
+
+## Permissions
+
+macOS asks permission the first time something tries to control Notes. Under Telegraf as a background service, the prompt may not appear. If no data shows up, go to System Settings > Privacy & Security > Automation and allow it, or use the fallback below.
+
+**Fallback without Telegraf:** run the script yourself, or from a LaunchAgent, with `--push`:
+
+```bash
+export INFLUX_ORG=lifting INFLUX_BUCKET=lifts INFLUX_TOKEN=...   # INFLUX_URL defaults to http://127.0.0.1:8086
+python3 lifttrack.py --notes --push
+```
+
+## Notes
+
+- Re-importing is safe. Each set gets a fixed timestamp (noon UTC on the note's date, plus one second per set of that exercise), so re-reading a note overwrites the same points instead of duplicating them.
+- If you edit a note to remove a set, the old point stays in the database. Delete it from the InfluxDB UI or the CLI if that matters.
+- Two sets of one exercise in the same note are numbered in order, even across separate lines.
+- Everything is local. Nothing leaves your Mac unless you share the dashboard.
+
+## Ideas
+
+- Add Kapacitor for alerts (for example, no workout in 5 days, or e1RM flat for 4 weeks).
+- Add a bodyweight-relative score as another field if you want fairer comparisons between lifters.
+
+MIT license.
