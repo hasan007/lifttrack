@@ -9,12 +9,19 @@ BUCKET="lifts"
 
 command -v brew >/dev/null || { echo "Install Homebrew first: https://brew.sh"; exit 1; }
 
-brew install influxdb influxdb-cli telegraf
-brew services start influxdb
+# Homebrew's plain "influxdb" is now InfluxDB 3, which this project does not use.
+brew services stop influxdb >/dev/null 2>&1 || true
+brew install influxdb@2 influxdb-cli telegraf
+brew services start influxdb@2
 
 echo "Waiting for InfluxDB..."
-for _ in $(seq 1 30); do
+for i in $(seq 1 60); do
   curl -fs http://127.0.0.1:8086/health >/dev/null && break
+  if [ "$i" -eq 60 ]; then
+    echo "InfluxDB did not come up on port 8086 after 60s." >&2
+    echo "Check: brew services list | grep influx   and   ls \"\$(brew --prefix)/var/log\"" >&2
+    exit 1
+  fi
   sleep 1
 done
 

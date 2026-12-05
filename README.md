@@ -32,7 +32,7 @@ python3 -m unittest discover tests      # optional: run the tests
 bash scripts/setup.sh                   # installs and configures everything, prints the next steps
 ```
 
-Requires Python 3.9+ and [Homebrew](https://brew.sh). The setup script installs `influxdb` (v2.x), `influxdb-cli` and `telegraf`.
+Requires Python 3.9+ and [Homebrew](https://brew.sh). The setup script installs `influxdb@2` (InfluxDB v2, not the newer v3 that plain `influxdb` now installs), `influxdb-cli` and `telegraf`.
 
 Try the parser without any of that:
 
