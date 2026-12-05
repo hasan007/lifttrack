@@ -190,6 +190,8 @@ def weekly_text(f: dict) -> str:
 
 # --------------------------------------------------------------------------- optional model rewrite
 
+PROMPT_VERSION = "coach-2"  # bump when the prompt changes so cached notes are rewritten
+
 NUM_RE = re.compile(r"\d[\d,]*\.?\d*")
 
 
@@ -211,13 +213,23 @@ def numbers_ok(candidate: str, facts: dict, plain: str) -> bool:
 def rewrite(cmd: str, facts: dict, plain: str, sentences: int, warn, who: str = "") -> str:
     about = (f"The note is about the athlete named {who}. " if who else "")
     prompt = (
-        "You are a friendly, concise strength coach writing a short note for a lifting log dashboard.\n"
-        f"Rewrite the summary below in at most {sentences} sentences, in a warm but plain tone.\n"
+        "You are a direct, experienced strength coach writing a short note for a lifting log dashboard.\n"
+        f"Write at most {sentences} sentences in a coaching voice: confident, plain and personal, like a coach"
+        " talking about the athlete in front of the group.\n"
         f"{about}It appears on a dashboard shared by several people, so write in the third person"
         " (use the athlete's name, never \"you\"). Start with the most notable fact, not a generic compliment.\n"
-        "Rules: use ONLY facts and numbers from the data; do not invent numbers, records or advice; "
+        "Coaching rules:\n"
+        "- Praise only what the data supports, and be specific about the lift. A new best (pr is true) earns credit.\n"
+        "- Be critical when progress is missing. If there is no new best and no lift is up, or lifts are down, "
+        "volume is down, fewer sessions than the previous week, or many days have passed since the last session, "
+        "say so plainly and name the lifts and numbers that stalled or slipped. Do not soften it or hide it behind praise.\n"
+        "- Do not cheer when the numbers are flat or falling. Missing sessions deserve a straight word about consistency.\n"
+        "- You may end with one short, practical nudge tied to the data (for example: add a rep, repeat the weight "
+        "and beat it, get the missed session in). Do not put any new number in the nudge.\n"
+        "Safety rules: use ONLY facts and numbers from the data; do not invent numbers, records or history; "
         "only say a lift was steady or flat if its change is exactly 0.0; "
-        "no medical or injury advice; no emojis; output only the note text.\n\n"
+        "do not guess causes such as sleep, diet or injury; no medical or injury advice; no insults or "
+        "personal remarks; no emojis; output only the note text.\n\n"
         f"Data (JSON): {json.dumps(facts)}\n\nSummary to rewrite: {plain}\n")
     try:
         # Run from an empty temporary folder so a tool like Claude Code finds no project files,
@@ -274,7 +286,7 @@ def build_items(grouped: dict, today: date, llm_cmd: str, warn, cache: dict | No
                 ("weekly", weekly_facts(days, today), weekly_text, noon_ns(today), 3)]
         for period, facts, plain_fn, ts, sentences in jobs:
             key = f"{who}|{period}|{ts}"
-            h = hashlib.sha1(json.dumps(facts, sort_keys=True).encode()).hexdigest()
+            h = hashlib.sha1((PROMPT_VERSION + json.dumps(facts, sort_keys=True)).encode()).hexdigest()
             if cache.get(key) == h:
                 continue
             plain = plain_fn(facts)

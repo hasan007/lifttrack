@@ -107,6 +107,31 @@ class OutputTests(unittest.TestCase):
         self.assertEqual(failing, plain)
         self.assertEqual(len(warns), 3)
 
+    def test_prompt_is_a_critical_coach(self):
+        import os, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "prompt.txt")
+            cmd = f"python3 -c \"import sys; open(r'{out}','w').write(sys.stdin.read()); print('ok 12')\""
+            ins.rewrite(cmd, {"v": 12}, "Volume 12", 2, lambda m: None, "hasan")
+            with open(out) as fh:
+                prompt = fh.read()
+        self.assertIn("strength coach", prompt)
+        self.assertIn("critical when progress is missing", prompt)
+        self.assertIn("hasan", prompt)
+        self.assertIn("never \"you\"", prompt)
+
+    def test_cache_key_changes_with_prompt_version(self):
+        days = {date(2026, 12, 1): {"bench-press": [{"weight": 100.0, "reps": 5, "e1rm": 116.7, "volume": 500.0}]}}
+        a = list(ins.build_items({"hasan": days}, date(2026, 12, 5), "", lambda m: None))
+        h1 = a[0][1]
+        old = ins.PROMPT_VERSION
+        try:
+            ins.PROMPT_VERSION = "other"
+            h2 = list(ins.build_items({"hasan": days}, date(2026, 12, 5), "", lambda m: None))[0][1]
+        finally:
+            ins.PROMPT_VERSION = old
+        self.assertNotEqual(h1, h2)
+
 
 if __name__ == "__main__":
     unittest.main()
