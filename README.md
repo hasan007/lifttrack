@@ -83,7 +83,24 @@ bash scripts/update-grafana-dashboard.sh
 
 Try it by hand without writing anything: `set -a; . ~/.config/lifttrack/env; set +a; python3 insights.py`
 
-**Optional: let a model reword the notes.** Uncomment `LIFT_LLM_CMD` in `~/.config/lifttrack/env` (keep the quotes, for example `LIFT_LLM_CMD="claude -p"`) with any command that reads a prompt on stdin and prints text (for example `claude -p` for Claude Code on your plan, or `ollama run <model>` for a local model; check each tool's docs for exact flags). The reworded text is kept only if every number in it already appears in the computed facts; otherwise the plain rule-based note is used. If you use `claude -p`, make sure `ANTHROPIC_API_KEY` is not set, or it will bill API usage instead of your plan.
+**Optional: let a model reword the notes.** Set `LIFT_LLM_CMD` in `~/.config/lifttrack/env` to any command that reads a prompt on stdin and prints text. Keep the quotes. The reworded text is kept only if every number in it already appears in the computed facts; otherwise the plain rule-based note is used. The command runs from an empty temporary folder.
+
+*Claude on your Pro plan (via Claude Code):*
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash     # or: brew install --cask claude-code
+claude --version                                    # in a NEW terminal window
+claude                                              # first run: log in with your Claude account in the browser, then /exit
+echo "Say OK" | claude -p --permission-mode dontAsk # should print a reply
+echo "LIFT_LLM_CMD=\"$(command -v claude) -p --permission-mode dontAsk\"" >> ~/.config/lifttrack/env
+```
+
+- Make sure `ANTHROPIC_API_KEY` is **not** set (`echo $ANTHROPIC_API_KEY` should print nothing), or Claude Code bills API usage instead of your plan.
+- Do **not** add `--bare`: bare mode ignores your subscription login and needs an API key.
+- `--permission-mode dontAsk` makes unattended runs deny anything that would need approval. The notes need no tools.
+- Preview the reworded notes without saving them: `set -a; . ~/.config/lifttrack/env; set +a; python3 insights.py`
+
+*A local model (Ollama):* `LIFT_LLM_CMD="ollama run llama3.2"` (check Ollama's docs for current model names).
 
 ## Sharing with a friend
 

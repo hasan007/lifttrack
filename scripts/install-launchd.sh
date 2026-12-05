@@ -37,7 +37,7 @@ INFLUX_TOKEN=$TOKEN
 LIFT_FOLDER=$FOLDER
 LIFT_WHO=$WHO
 # Optional: let a model reword the coach notes (prompt on stdin, text on stdout), e.g.
-# LIFT_LLM_CMD="claude -p"
+# LIFT_LLM_CMD="claude -p --permission-mode dontAsk"
 # LIFT_LLM_CMD="ollama run llama3.2"
 EOF2
   chmod 600 "$ENV_FILE"
@@ -53,7 +53,7 @@ cat > "$PLIST" <<EOF
   <array>
     <string>/bin/bash</string>
     <string>-c</string>
-    <string>set -a; . "$ENV_FILE"; "$PYTHON" "$REPO/lifttrack.py" --notes --push; "$PYTHON" "$REPO/insights.py" --push</string>
+    <string>export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; set -a; . "$ENV_FILE"; "$PYTHON" "$REPO/lifttrack.py" --notes --push; "$PYTHON" "$REPO/insights.py" --push</string>
   </array>
   <key>StartInterval</key><integer>300</integer>
   <key>RunAtLoad</key><true/>

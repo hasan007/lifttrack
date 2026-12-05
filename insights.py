@@ -26,6 +26,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 from collections import defaultdict
@@ -215,7 +216,11 @@ def rewrite(cmd: str, facts: dict, plain: str, sentences: int, warn) -> str:
         "no medical or injury advice; no emojis; output only the note text.\n\n"
         f"Data (JSON): {json.dumps(facts)}\n\nSummary to rewrite: {plain}\n")
     try:
-        res = subprocess.run(shlex.split(cmd), input=prompt, capture_output=True, text=True, timeout=180)
+        # Run from an empty temporary folder so a tool like Claude Code finds no project files,
+        # hooks or CLAUDE.md to load.
+        with tempfile.TemporaryDirectory() as empty:
+            res = subprocess.run(shlex.split(cmd), input=prompt, capture_output=True, text=True,
+                                 timeout=180, cwd=empty)
     except (OSError, subprocess.TimeoutExpired) as e:
         warn(f"model command failed ({e}); using plain text")
         return plain
