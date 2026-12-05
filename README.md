@@ -63,6 +63,8 @@ You need an InfluxDB API token with **read** access to the `lifts` bucket. A sep
 
 To build your own dashboards, use Dashboards > New. The data source is named "LiftTrack InfluxDB". Edit any LiftTrack panel to copy its Flux query as a starting point. Re-running the script overwrites only the dashboard named LiftTrack, so make a copy (Save as) before customizing it.
 
+After a `git pull` that changes the dashboard, run `bash scripts/update-grafana-dashboard.sh` (asks only for your Grafana password).
+
 If the dropdowns come up empty, open the dashboard's Settings > Variables, click a variable, then "Run query" and save.
 
 ## Sharing with a friend

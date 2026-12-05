@@ -6,7 +6,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "editable": true,
   "refresh": "5m",
   "time": {
@@ -393,7 +393,7 @@
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"volume\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1w, fn: sum, createEmpty: false)\n  |> group(columns: [\"exercise\"])\n  |> keep(columns: [\"_time\", \"_value\", \"exercise\"])\n",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"volume\" and contains(value: r.who, set: ${who:json}))\n  |> group(columns: [\"exercise\"])\n  |> aggregateWindow(every: 1w, fn: sum, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"exercise\"])\n",
           "refId": "A"
         }
       ],
@@ -497,7 +497,7 @@
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"set\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: count, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> aggregateWindow(every: 1w, fn: count, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"set\" and contains(value: r.who, set: ${who:json}))\n  |> group(columns: [\"who\"])\n  |> aggregateWindow(every: 1d, fn: count, createEmpty: false)\n  |> aggregateWindow(every: 1w, fn: count, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
           "refId": "A"
         }
       ],
@@ -520,7 +520,8 @@
         "tooltip": {
           "mode": "multi"
         }
-      }
+      },
+      "description": "Number of days per week with at least one logged set."
     },
     {
       "id": 10,

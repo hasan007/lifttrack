@@ -41,10 +41,33 @@ def call(method, path, body=None):
 
 
 def main():
-    if not PASSWORD or not TOKEN:
-        print("GRAFANA_PASSWORD and INFLUX_TOKEN must be set.", file=sys.stderr)
+    if not PASSWORD:
+        print("GRAFANA_PASSWORD must be set.", file=sys.stderr)
         return 2
 
+    if TOKEN:
+        rc = setup_datasource()
+        if rc:
+            return rc
+    else:
+        print("No INFLUX_TOKEN given: leaving the data source as it is.")
+
+    status, _ = call("GET", f"/api/datasources/uid/{UID}")
+    if status == 401:
+        print("Grafana rejected the admin password (401).", file=sys.stderr)
+        return 1
+    dash = json.loads(DASHBOARD.read_text())
+    dash["id"] = None
+    status, resp = call("POST", "/api/dashboards/db",
+                        {"dashboard": dash, "overwrite": True, "message": "Imported by lifttrack"})
+    if status >= 300:
+        print(f"Dashboard import failed ({status}): {resp.get('message', resp)}", file=sys.stderr)
+        return 1
+    print(f"Dashboard imported: {GRAFANA}{resp.get('url', '/d/lifttrack')}")
+    return 0
+
+
+def setup_datasource():
     ds = {
         "uid": UID,
         "name": "LiftTrack InfluxDB",
@@ -77,15 +100,6 @@ def main():
 
     status, resp = call("GET", f"/api/datasources/uid/{UID}/health")
     print(f"Connection test: {resp.get('status', status)} - {resp.get('message', '')}")
-
-    dash = json.loads(DASHBOARD.read_text())
-    dash["id"] = None
-    status, resp = call("POST", "/api/dashboards/db",
-                        {"dashboard": dash, "overwrite": True, "message": "Imported by lifttrack"})
-    if status >= 300:
-        print(f"Dashboard import failed ({status}): {resp.get('message', resp)}", file=sys.stderr)
-        return 1
-    print(f"Dashboard imported: {GRAFANA}{resp.get('url', '/d/lifttrack')}")
     return 0
 
 
