@@ -39,8 +39,16 @@ on run argv
     set folderName to item 1 of argv
     set out to ""
     tell application "Notes"
-        repeat with n in (notes of folder folderName)
-            set out to out & (name of n) & (character id 31) & (plaintext of n) & (character id 30)
+        set matches to every folder whose name is folderName
+        if (count of matches) is 0 then
+            set AppleScript's text item delimiters to " | "
+            set names to (name of every folder) as text
+            error "No Notes folder named \"" & folderName & "\". Folders found: " & names
+        end if
+        repeat with f in matches
+            repeat with n in (notes of f)
+                set out to out & (name of n) & (character id 31) & (plaintext of n) & (character id 30)
+            end repeat
         end repeat
     end tell
     return out
