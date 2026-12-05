@@ -6,7 +6,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 5,
+  "version": 6,
   "editable": true,
   "refresh": "5m",
   "time": {
@@ -277,6 +277,92 @@
       }
     },
     {
+      "id": 14,
+      "type": "table",
+      "title": "Coach notes (daily session notes and 7-day recaps)",
+      "description": "Plain-language notes generated from your logged sets. Follows the Athlete dropdown; widen the time range to see older notes.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "lifttrack-influx"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "lifttrack-influx"
+          },
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"insight\" and r._field == \"text\" and contains(value: r.who, set: ${who:json}))\n  |> keep(columns: [\"_time\", \"_value\", \"who\", \"period\"])\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 40)\n  |> rename(columns: {_time: \"date\", who: \"athlete\", _value: \"summary\"})\n  |> keep(columns: [\"date\", \"athlete\", \"period\", \"summary\"])\n",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "cellOptions": {
+              "type": "auto",
+              "wrapText": true
+            },
+            "wrapText": true,
+            "align": "left"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "date"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "athlete"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "period"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "lg",
+        "sortBy": [
+          {
+            "displayName": "date",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
       "id": 5,
       "type": "timeseries",
       "title": "Estimated 1RM (Epley), best set per day",
@@ -286,7 +372,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 12,
         "w": 12,
         "h": 9
       },
@@ -335,7 +421,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 4,
+        "y": 12,
         "w": 12,
         "h": 9
       },
@@ -383,7 +469,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 21,
         "w": 12,
         "h": 9
       },
@@ -433,7 +519,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 13,
+        "y": 21,
         "w": 12,
         "h": 9
       },
@@ -489,7 +575,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 30,
         "w": 16,
         "h": 7
       },
@@ -552,7 +638,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 22,
+        "y": 30,
         "w": 8,
         "h": 7
       },
@@ -608,7 +694,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 37,
         "w": 12,
         "h": 8
       },
@@ -655,7 +741,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 29,
+        "y": 37,
         "w": 12,
         "h": 8
       },
@@ -704,7 +790,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 45,
         "w": 24,
         "h": 10
       },

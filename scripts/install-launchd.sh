@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Installs a macOS LaunchAgent that runs lifttrack every 5 minutes and pushes new
-# sets to InfluxDB. The token is stored in ~/.config/lifttrack/env (mode 600),
+# Installs a macOS LaunchAgent that runs lifttrack every 5 minutes: it pushes new sets to
+# InfluxDB, then refreshes the coach notes (insights.py). The token is stored in ~/.config/lifttrack/env (mode 600),
 # outside the repo. Re-run any time to change the token or settings.
 # Remove with: bash scripts/uninstall-launchd.sh
 set -euo pipefail
@@ -15,22 +15,33 @@ LOG="$HOME/Library/Logs/lifttrack.log"
 
 mkdir -p "$CONF_DIR" "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 
-read -r -s -p "InfluxDB API token (input hidden): " TOKEN; echo
-[ -n "$TOKEN" ] || { echo "No token entered." >&2; exit 1; }
-read -r -p "Default athlete name if a note title has none [leave blank for none]: " WHO
-read -r -p "Notes folder name [Lifting]: " FOLDER
-FOLDER="${FOLDER:-Lifting}"
+KEEP=n
+if [ -f "$ENV_FILE" ]; then
+  read -r -p "Found saved settings in $ENV_FILE. Keep them? [Y/n]: " ANS
+  case "${ANS:-Y}" in [Nn]*) KEEP=n ;; *) KEEP=y ;; esac
+fi
 
-umask 077
-cat > "$ENV_FILE" <<EOF
+if [ "$KEEP" = n ]; then
+  read -r -s -p "InfluxDB API token with read AND write access to 'lifts' (input hidden): " TOKEN; echo
+  [ -n "$TOKEN" ] || { echo "No token entered." >&2; exit 1; }
+  read -r -p "Default athlete name if a header has none [leave blank for none]: " WHO
+  read -r -p "Notes folder name [Lifting]: " FOLDER
+  FOLDER="${FOLDER:-Lifting}"
+
+  umask 077
+  cat > "$ENV_FILE" <<EOF2
 INFLUX_URL=http://127.0.0.1:8086
 INFLUX_ORG=lifting
 INFLUX_BUCKET=lifts
 INFLUX_TOKEN=$TOKEN
 LIFT_FOLDER=$FOLDER
 LIFT_WHO=$WHO
-EOF
-chmod 600 "$ENV_FILE"
+# Optional: let a model reword the coach notes (prompt on stdin, text on stdout), e.g.
+# LIFT_LLM_CMD="claude -p"
+# LIFT_LLM_CMD="ollama run llama3.2"
+EOF2
+  chmod 600 "$ENV_FILE"
+fi
 
 cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -42,7 +53,7 @@ cat > "$PLIST" <<EOF
   <array>
     <string>/bin/bash</string>
     <string>-c</string>
-    <string>set -a; . "$ENV_FILE"; exec "$PYTHON" "$REPO/lifttrack.py" --notes --push</string>
+    <string>set -a; . "$ENV_FILE"; "$PYTHON" "$REPO/lifttrack.py" --notes --push; "$PYTHON" "$REPO/insights.py" --push</string>
   </array>
   <key>StartInterval</key><integer>300</integer>
   <key>RunAtLoad</key><true/>

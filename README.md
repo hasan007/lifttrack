@@ -69,6 +69,22 @@ After a `git pull` that changes the dashboard, run `bash scripts/update-grafana-
 
 If the dropdowns come up empty, open the dashboard's Settings > Variables, click a variable, then "Run query" and save.
 
+## Coach notes (daily and 7-day summaries)
+
+`insights.py` reads everyone's sets from InfluxDB and writes short notes back into it: one per person for their latest session (new e1RM bests, ups and downs vs the last session) and a rolling 7-day recap (sessions, volume change, bests, training days out of the last 28). The dashboard's **Coach notes** table shows them and follows the Athlete dropdown.
+
+The background job runs it right after each sync, and it only writes when the facts changed. To enable it after pulling this update:
+
+```bash
+git pull
+bash scripts/install-launchd.sh      # answer Y to keep your saved token and settings
+bash scripts/update-grafana-dashboard.sh
+```
+
+Try it by hand without writing anything: `set -a; . ~/.config/lifttrack/env; set +a; python3 insights.py`
+
+**Optional: let a model reword the notes.** Uncomment `LIFT_LLM_CMD` in `~/.config/lifttrack/env` (keep the quotes, for example `LIFT_LLM_CMD="claude -p"`) with any command that reads a prompt on stdin and prints text (for example `claude -p` for Claude Code on your plan, or `ollama run <model>` for a local model; check each tool's docs for exact flags). The reworded text is kept only if every number in it already appears in the computed facts; otherwise the plain rule-based note is used. If you use `claude -p`, make sure `ANTHROPIC_API_KEY` is not set, or it will bill API usage instead of your plan.
+
 ## Sharing with a friend
 
 1. In Notes, right-click the `Lifting` folder > Share Folder and invite your friend.
