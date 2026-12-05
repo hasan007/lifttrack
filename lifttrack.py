@@ -70,45 +70,78 @@ def fmt(x: float) -> str:
     return repr(float(x))
 
 
-def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> list[str]:
-    """Parse one note into InfluxDB line-protocol lines."""
-    m = TITLE_RE.match(title.strip())
-    if not m:
-        warn(f"skipping note, title has no YYYY-MM-DD date: {title!r}")
-        return []
+def _open_session(text: str, default_who: str, warn):
+    """Turn a header line like 'sam 2026-12-05 Push' into (who, base_ns), or None."""
+    m = TITLE_RE.match(text.strip())
     who = slug(m.group(1) or default_who)
     if not who:
-        warn(f"skipping note, no name in title and no default: {title!r}")
-        return []
+        warn(f"skipping session, no name given and no default: {text!r}")
+        return None
     try:
         day = datetime.strptime(m.group(2), "%Y-%m-%d").replace(hour=12, tzinfo=timezone.utc)
     except ValueError:
-        warn(f"skipping note, invalid date: {title!r}")
-        return []
-    base_ns = int(day.timestamp()) * 1_000_000_000
+        warn(f"skipping session, invalid date: {text!r}")
+        return None
+    return who, int(day.timestamp()) * 1_000_000_000
+
+
+def _is_header(line: str) -> bool:
+    """A header has a date up front and no WEIGHTxREPS tokens."""
+    return bool(TITLE_RE.match(line)) and not any(SET_RE.match(t) for t in line.split())
+
+
+def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> list[str]:
+    """Parse one note into InfluxDB line-protocol lines.
+
+    A note may hold one workout (date in the title) or many (a header line such as
+    'sam 2026-12-05 Push' starts each session; the title can be anything).
+    """
+    title = title.strip()
+    title_m = TITLE_RE.match(title)
+    fallback_who = default_who or (title_m.group(1) if title_m and title_m.group(1) else "")
+
+    session = None
+    skipping = False  # a bad header was seen; ignore its lines quietly
+    warned = False
+    if title_m:
+        session = _open_session(title, default_who, warn)
+        skipping = session is None
 
     lines: list[str] = []
-    counters: dict[str, int] = {}  # per-exercise set counter keeps timestamps unique
+    counters: dict[tuple, int] = {}  # per (athlete, day, exercise) set counter keeps timestamps unique
     for raw in body.replace("\r", "\n").split("\n"):
         line = raw.strip()
-        if not line or line.strip() == title.strip():
+        if not line:
+            continue
+        if _is_header(line):
+            if title_m and line == title:
+                continue  # the note's own title line, already handled
+            session = _open_session(line, fallback_who, warn)
+            skipping = session is None
             continue
         bw = BW_RE.match(line)
+        tokens = line.split()
+        name_parts, sets, bad = [], [], []
+        if not bw:
+            for tok in tokens:
+                sm = SET_RE.match(tok)
+                if sm:
+                    sets.append(sm)
+                elif sets:
+                    bad.append(tok)  # junk after the first set
+                else:
+                    name_parts.append(tok)
+            if not sets:
+                continue  # comment / free text
+        if session is None:
+            if not skipping and not warned:
+                warn(f"data found before any dated header in note {title!r}; ignored")
+                warned = True
+            continue
+        who, base_ns = session
         if bw:
             lines.append(f"bodyweight,who={who} weight={fmt(float(bw.group(1)))} {base_ns}")
             continue
-        tokens = line.split()
-        name_parts, sets, bad = [], [], []
-        for tok in tokens:
-            sm = SET_RE.match(tok)
-            if sm:
-                sets.append(sm)
-            elif sets:
-                bad.append(tok)  # junk after the first set
-            else:
-                name_parts.append(tok)
-        if not sets:
-            continue  # comment / header line
         if bad:
             warn(f"ignoring {bad} in line {line!r}")
         exercise = slug(" ".join(name_parts))
@@ -118,7 +151,8 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
         for sm in sets:
             weight, reps = float(sm.group(1)), int(sm.group(2))
             for _ in range(int(sm.group(3) or 1)):
-                n = counters[exercise] = counters.get(exercise, 0) + 1
+                key = (who, base_ns, exercise)
+                n = counters[key] = counters.get(key, 0) + 1
                 ts = base_ns + n * 1_000_000_000
                 lines.append(
                     f"lift,who={who},exercise={exercise} "

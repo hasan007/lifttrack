@@ -38,14 +38,14 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(lt.e1rm(100, 10), 133.3)
 
     def test_default_who_and_bad_title(self):
-        lines, _ = self.parse(title="2026-12-05", who="Alex")
+        lines, _ = self.parse(title="2026-12-05", body="bench 135x8\n", who="Alex")
         self.assertIn("who=alex", lines[0])
-        lines, warns = self.parse(title="Leg day")
+        lines, warns = self.parse(title="Leg day", body="bench 135x8\n")
         self.assertEqual(lines, [])
         self.assertEqual(len(warns), 1)
 
     def test_no_who_anywhere_skips(self):
-        lines, warns = self.parse(title="2026-12-05")
+        lines, warns = self.parse(title="2026-12-05", body="bench 135x8\n")
         self.assertEqual(lines, [])
         self.assertEqual(len(warns), 1)
 
@@ -56,7 +56,7 @@ class ParseTests(unittest.TestCase):
         self.assertIn("set=2i", lines[1])
 
     def test_invalid_date(self):
-        lines, warns = self.parse(title="sam 2026-13-45")
+        lines, warns = self.parse(title="sam 2026-13-45", body="bench 135x8\n")
         self.assertEqual(lines, [])
         self.assertEqual(len(warns), 1)
 
@@ -67,6 +67,39 @@ class ParseTests(unittest.TestCase):
     def test_bodyweight_units(self):
         lines, _ = self.parse(body="bw 82.5 kg\n")
         self.assertIn("bodyweight,who=sam weight=82.5 ", lines[0])
+
+
+class MultiSessionTests(unittest.TestCase):
+    LOG = """sam 2026-11-06 Legs
+bw 184
+squat 175x5 185x5
+sam 2026-11-09 Push
+bench 135x8
+squat 200x3
+"""
+
+    def test_one_note_many_sessions(self):
+        warns = []
+        lines = lt.parse_note("workout log", self.LOG, "", warns.append)
+        self.assertEqual(warns, [])
+        self.assertEqual(len(lines), 5)
+        days = {int(l.split(" ")[-1]) // (86400 * 10**9) for l in lines}
+        self.assertEqual(len(days), 2)
+
+    def test_default_who_in_headers(self):
+        lines = lt.parse_note("log", "2026-11-06 Legs\nsquat 175x5\n", "alex", lambda m: None)
+        self.assertIn("who=alex", lines[0])
+
+    def test_same_exercise_in_two_sessions_not_overwritten(self):
+        lines = lt.parse_note("log", self.LOG, "", lambda m: None)
+        keys = [(l.split(" ")[0], l.split(" ")[-1]) for l in lines]
+        self.assertEqual(len(keys), len(set(keys)))
+
+    def test_sets_before_header_warn_once(self):
+        warns = []
+        lines = lt.parse_note("log", "bench 135x8\nsquat 185x5\n", "sam", warns.append)
+        self.assertEqual(lines, [])
+        self.assertEqual(len(warns), 1)
 
 
 if __name__ == "__main__":

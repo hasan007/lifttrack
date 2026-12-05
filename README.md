@@ -10,11 +10,16 @@ iPhone Notes --iCloud--> Mac Notes --osascript--> lifttrack.py --Telegraf--> Inf
 
 One note per workout, in an iCloud Notes folder called `Lifting`.
 
-**Title:** `name YYYY-MM-DD label`, for example `sam 2026-12-05 Push`. The name tags the data, so two people can share one folder. If the name is left out, `$LIFT_WHO` is used.
+**Header:** `name YYYY-MM-DD label`, for example `sam 2026-12-05 Push`. The name tags the data, so two people can share one folder. If the name is left out, `$LIFT_WHO` is used.
+
+There are two ways to organize notes:
+- **One running log note (easiest):** give the note any title, such as `Workout log`, and put a header line before each session. Everything under a header belongs to that date until the next header.
+- **One note per workout:** put the header in the note's title.
 
 **Body:** one exercise per line, then its sets as `weight x reps`.
 
 ```
+hasan 2026-12-05 Push
 bench 135x8 145x6 155x5
 ohp 95x8x3          <- weight x reps x number of sets (3 sets of 8 at 95)
 incline db 50x10 50x9
