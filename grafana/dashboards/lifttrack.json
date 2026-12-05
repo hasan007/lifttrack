@@ -6,7 +6,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": true,
   "refresh": "5m",
   "time": {
@@ -75,13 +75,25 @@
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "displayName": "${__field.labels.who}"
+          "displayName": "${__field.labels.who}",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
       },
@@ -119,13 +131,25 @@
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "displayName": "${__field.labels.who}"
+          "displayName": "${__field.labels.who}",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
       },
@@ -162,13 +186,25 @@
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"weight\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"weight\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "displayName": "${__field.labels.who}"
+          "displayName": "${__field.labels.who}",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
       },
@@ -205,13 +241,25 @@
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "displayName": "${__field.labels.who}"
+          "displayName": "${__field.labels.who}",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
       },
@@ -248,7 +296,7 @@
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
           "refId": "A"
         }
       ],
@@ -297,7 +345,7 @@
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"weight\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"weight\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
           "refId": "A"
         }
       ],
@@ -345,7 +393,7 @@
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"volume\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1w, fn: sum, createEmpty: false)\n  |> group(columns: [\"exercise\"])\n",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"volume\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1w, fn: sum, createEmpty: false)\n  |> group(columns: [\"exercise\"])\n  |> keep(columns: [\"_time\", \"_value\", \"exercise\"])\n",
           "refId": "A"
         }
       ],
@@ -400,7 +448,19 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "displayName": "${__field.labels.exercise}"
+          "displayName": "${__field.labels.exercise}",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
         },
         "overrides": []
       },
@@ -419,7 +479,7 @@
     },
     {
       "id": 9,
-      "type": "barchart",
+      "type": "timeseries",
       "title": "Training days per week",
       "datasource": {
         "type": "influxdb",
@@ -437,13 +497,18 @@
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"set\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: count, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> aggregateWindow(every: 1w, fn: count, createEmpty: false)\n",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"set\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: count, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> aggregateWindow(every: 1w, fn: count, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "displayName": "${__field.labels.who}"
+          "displayName": "${__field.labels.who}",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1
+          }
         },
         "overrides": []
       },
@@ -451,6 +516,9 @@
         "legend": {
           "displayMode": "list",
           "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
         }
       }
     },
@@ -474,7 +542,7 @@
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"bodyweight\" and r._field == \"weight\" and contains(value: r.who, set: ${who:json}))\n  |> group(columns: [\"who\"])\n",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"bodyweight\" and r._field == \"weight\" and contains(value: r.who, set: ${who:json}))\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
           "refId": "A"
         }
       ],
