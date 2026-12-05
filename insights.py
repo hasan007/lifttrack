@@ -208,11 +208,15 @@ def numbers_ok(candidate: str, facts: dict, plain: str) -> bool:
     return numbers(candidate) <= allowed
 
 
-def rewrite(cmd: str, facts: dict, plain: str, sentences: int, warn) -> str:
+def rewrite(cmd: str, facts: dict, plain: str, sentences: int, warn, who: str = "") -> str:
+    about = (f"The note is about the athlete named {who}. " if who else "")
     prompt = (
         "You are a friendly, concise strength coach writing a short note for a lifting log dashboard.\n"
         f"Rewrite the summary below in at most {sentences} sentences, in a warm but plain tone.\n"
+        f"{about}It appears on a dashboard shared by several people, so write in the third person"
+        " (use the athlete's name, never \"you\"). Start with the most notable fact, not a generic compliment.\n"
         "Rules: use ONLY facts and numbers from the data; do not invent numbers, records or advice; "
+        "only say a lift was steady or flat if its change is exactly 0.0; "
         "no medical or injury advice; no emojis; output only the note text.\n\n"
         f"Data (JSON): {json.dumps(facts)}\n\nSummary to rewrite: {plain}\n")
     try:
@@ -274,7 +278,7 @@ def build_items(grouped: dict, today: date, llm_cmd: str, warn, cache: dict | No
             if cache.get(key) == h:
                 continue
             plain = plain_fn(facts)
-            text = rewrite(llm_cmd, facts, plain, sentences, warn) if llm_cmd else plain
+            text = rewrite(llm_cmd, facts, plain, sentences, warn, who) if llm_cmd else plain
             yield key, h, line(who, period, ts, text)
 
 
