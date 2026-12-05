@@ -2,10 +2,10 @@
 // Set the time range to something wide, such as the past 1 year.
 
 // 1. Estimated 1RM per athlete, best set of each day, for one lift.
-//    Change "bench" to any exercise. Both people appear as separate lines.
+//    Change "bench-press" to bent-over-row-barbell, pull-ups, easy-grip-bar-biceps-curl or squats. Both people appear as separate lines.
 from(bucket: "lifts")
   |> range(start: -1y)
-  |> filter(fn: (r) => r._measurement == "lift" and r._field == "e1rm" and r.exercise == "bench")
+  |> filter(fn: (r) => r._measurement == "lift" and r._field == "e1rm" and r.exercise == "bench-press")
   |> aggregateWindow(every: 1d, fn: max, createEmpty: false)
   |> group(columns: ["who"])
 
@@ -19,7 +19,7 @@ from(bucket: "lifts")
 // 3. Heaviest weight lifted per day for one lift.
 from(bucket: "lifts")
   |> range(start: -1y)
-  |> filter(fn: (r) => r._measurement == "lift" and r._field == "weight" and r.exercise == "squat")
+  |> filter(fn: (r) => r._measurement == "lift" and r._field == "weight" and r.exercise == "squats")
   |> aggregateWindow(every: 1d, fn: max, createEmpty: false)
   |> group(columns: ["who"])
 
