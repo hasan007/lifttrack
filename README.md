@@ -65,6 +65,8 @@ To build your own dashboards, use Dashboards > New. The data source is named "Li
 
 After a `git pull` that changes the dashboard, run `bash scripts/update-grafana-dashboard.sh` (asks only for your Grafana password).
 
+**Consistency calendar:** the dashboard has a per-person grid (one row per person, one cell per day: grey = no training, green = trained) plus a "Training days in range" comparison. Set the time picker to **Last 30 days** or **This month so far** for a month view. Both are built in, with no plugin needed.
+
 If the dropdowns come up empty, open the dashboard's Settings > Variables, click a variable, then "Run query" and save.
 
 ## Sharing with a friend

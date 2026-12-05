@@ -6,7 +6,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 4,
+  "version": 5,
   "editable": true,
   "refresh": "5m",
   "time": {
@@ -479,6 +479,126 @@
       }
     },
     {
+      "id": 12,
+      "type": "status-history",
+      "title": "Consistency calendar: sets logged per day, per person",
+      "description": "One row per person, one cell per day. Grey = no training, green = trained. Set the time picker to 'Last 30 days' or 'This month so far' for a month view.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "lifttrack-influx"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 16,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "lifttrack-influx"
+          },
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"set\" and contains(value: r.who, set: ${who:json}))\n  |> group(columns: [\"who\"])\n  |> aggregateWindow(every: 1d, fn: count, createEmpty: true)\n  |> fill(value: 0)\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.who}",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3a3f4b",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "rowHeight": 0.9,
+        "colWidth": 0.9,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "bargauge",
+      "title": "Training days in range",
+      "description": "Days with at least one logged set, per person.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "lifttrack-influx"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 22,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "lifttrack-influx"
+          },
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"set\" and contains(value: r.who, set: ${who:json}))\n  |> group(columns: [\"who\"])\n  |> aggregateWindow(every: 1d, fn: count, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> count()\n  |> keep(columns: [\"who\", \"_value\"])\n",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.who}",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true
+      }
+    },
+    {
       "id": 9,
       "type": "timeseries",
       "title": "Training days per week",
@@ -488,7 +608,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 29,
         "w": 12,
         "h": 8
       },
@@ -535,7 +655,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 22,
+        "y": 29,
         "w": 12,
         "h": 8
       },
@@ -584,7 +704,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 37,
         "w": 24,
         "h": 10
       },
