@@ -6,7 +6,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "editable": true,
   "refresh": "5m",
   "time": {
@@ -408,7 +408,8 @@
               "group": "A"
             }
           },
-          "displayName": "${__field.labels.exercise}"
+          "displayName": "${__field.labels.exercise}",
+          "min": 0
         },
         "overrides": []
       },
@@ -508,7 +509,8 @@
             "drawStyle": "bars",
             "fillOpacity": 80,
             "lineWidth": 1
-          }
+          },
+          "min": 0
         },
         "overrides": []
       },
