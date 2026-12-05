@@ -50,6 +50,21 @@ python3 lifttrack.py --notes --who sam           # reads the Notes folder
 
 Open <http://localhost:8086>, go to Data Explorer, switch to the Script Editor and paste queries from `queries.flux`. Save the ones you like to a dashboard.
 
+## Grafana dashboards (optional, nicer than the InfluxDB UI)
+
+```bash
+git pull
+bash scripts/setup-grafana.sh
+```
+
+This installs Grafana with Homebrew, connects it to your local InfluxDB, and imports a **LiftTrack** dashboard with **Athlete** and **Lift** dropdowns: current/best e1RM, top set per day, weekly volume by lift, best e1RM per lift, training days per week, bodyweight and a table of recent sets. Open <http://localhost:3000> (first login `admin` / `admin`, then set a new password).
+
+You need an InfluxDB API token with **read** access to the `lifts` bucket. A separate read-only token is safest. The script asks for it and never stores it in the repo; Grafana keeps it in its own database.
+
+To build your own dashboards, use Dashboards > New. The data source is named "LiftTrack InfluxDB". Edit any LiftTrack panel to copy its Flux query as a starting point. Re-running the script overwrites only the dashboard named LiftTrack, so make a copy (Save as) before customizing it.
+
+If the dropdowns come up empty, open the dashboard's Settings > Variables, click a variable, then "Run query" and save.
+
 ## Sharing with a friend
 
 1. In Notes, right-click the `Lifting` folder > Share Folder and invite your friend.
