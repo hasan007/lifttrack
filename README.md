@@ -58,7 +58,17 @@ If your friend doesn't use Apple Notes, they can keep `.txt` files (named like t
 
 macOS asks permission the first time something tries to control Notes. Under Telegraf as a background service, the prompt may not appear. If no data shows up, go to System Settings > Privacy & Security > Automation and allow it, or use the fallback below.
 
-**Fallback without Telegraf:** run the script yourself, or from a LaunchAgent, with `--push`:
+**Recommended: background job without Telegraf.** After InfluxDB is set up and you have an API token (Load Data > API Tokens), run:
+
+```bash
+bash scripts/install-launchd.sh     # asks for the token, installs a job that runs every 5 minutes
+tail -f ~/Library/Logs/lifttrack.log
+bash scripts/uninstall-launchd.sh   # to remove it
+```
+
+The token is stored in `~/.config/lifttrack/env` (readable only by you), never in the repo.
+
+**Manual run:** run the script yourself with `--push`:
 
 ```bash
 export INFLUX_ORG=lifting INFLUX_BUCKET=lifts INFLUX_TOKEN=...   # INFLUX_URL defaults to http://127.0.0.1:8086

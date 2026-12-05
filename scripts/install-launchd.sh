@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Installs a macOS LaunchAgent that runs lifttrack every 5 minutes and pushes new
+# sets to InfluxDB. The token is stored in ~/.config/lifttrack/env (mode 600),
+# outside the repo. Re-run any time to change the token or settings.
+# Remove with: bash scripts/uninstall-launchd.sh
+set -euo pipefail
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+PYTHON="$(command -v python3)"
+LABEL="com.lifttrack.sync"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+CONF_DIR="$HOME/.config/lifttrack"
+ENV_FILE="$CONF_DIR/env"
+LOG="$HOME/Library/Logs/lifttrack.log"
+
+mkdir -p "$CONF_DIR" "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
+
+read -r -s -p "InfluxDB API token (input hidden): " TOKEN; echo
+[ -n "$TOKEN" ] || { echo "No token entered." >&2; exit 1; }
+read -r -p "Default athlete name if a note title has none [leave blank for none]: " WHO
+read -r -p "Notes folder name [Lifting]: " FOLDER
+FOLDER="${FOLDER:-Lifting}"
+
+umask 077
+cat > "$ENV_FILE" <<EOF
+INFLUX_URL=http://127.0.0.1:8086
+INFLUX_ORG=lifting
+INFLUX_BUCKET=lifts
+INFLUX_TOKEN=$TOKEN
+LIFT_FOLDER=$FOLDER
+LIFT_WHO=$WHO
+EOF
+chmod 600 "$ENV_FILE"
+
+cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-c</string>
+    <string>set -a; . "$ENV_FILE"; exec "$PYTHON" "$REPO/lifttrack.py" --notes --push</string>
+  </array>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>$LOG</string>
+  <key>StandardErrorPath</key><string>$LOG</string>
+</dict>
+</plist>
+EOF
+
+launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
+launchctl bootstrap "gui/$(id -u)" "$PLIST"
+
+echo
+echo "Installed. It runs now and then every 5 minutes."
+echo "Log: $LOG   (tail -f it to watch)"
+echo "If macOS asks whether python may control Notes, click OK."
+echo "If the log shows an Automation/permission error, see 'Permissions' in the README."
