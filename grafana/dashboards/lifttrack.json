@@ -6,7 +6,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 6,
+  "version": 7,
   "editable": true,
   "refresh": "5m",
   "time": {
@@ -790,7 +790,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 45,
+        "y": 53,
         "w": 24,
         "h": 10
       },
@@ -815,6 +815,211 @@
             "desc": true
           }
         ]
+      }
+    },
+    {
+      "id": 15,
+      "type": "bargauge",
+      "title": "Steps: latest day (goal 10,000)",
+      "description": "Most recent logged step count per person in the selected range. Red under 5,000, yellow 5,000 to 9,999, green at 10,000 or more. Edit the panel thresholds to change the goal.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "lifttrack-influx"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "lifttrack-influx"
+          },
+          "refId": "A",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"steps\" and r._field == \"count\" and contains(value: r.who, set: ${who:json}))\n  |> group(columns: [\"who\"])\n  |> last()\n  |> keep(columns: [\"who\", \"_value\"])\n"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.who}",
+          "min": 0,
+          "max": 10000,
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 5000.0
+              },
+              {
+                "color": "green",
+                "value": 10000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Average steps per logged day",
+      "description": "Mean daily steps over the selected range, per person, with a small trend line.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "lifttrack-influx"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 45,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "lifttrack-influx"
+          },
+          "refId": "A",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"steps\" and r._field == \"count\" and contains(value: r.who, set: ${who:json}))\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.who}",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 5000.0
+              },
+              {
+                "color": "green",
+                "value": 10000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "mean"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Steps per day",
+      "description": "Daily steps per person. Log a line like 'steps 8432' under a dated header; a day with no lifting is fine. The dashed line is the 10,000 step goal.",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "lifttrack-influx"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 45,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "lifttrack-influx"
+          },
+          "refId": "A",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"steps\" and r._field == \"count\" and contains(value: r.who, set: ${who:json}))\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.who}",
+          "min": 0,
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "barAlignment": 0,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 10000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
       }
     }
   ],

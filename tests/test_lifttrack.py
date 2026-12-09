@@ -69,6 +69,25 @@ class ParseTests(unittest.TestCase):
         self.assertIn("bodyweight,who=sam weight=82.5 ", lines[0])
 
 
+    def test_steps_line(self):
+        for text in ("steps 8432", "Steps 8,432", "steps: 8432", "steps 8432 steps"):
+            lines, warns = self.parse(body=text + "\n")
+            self.assertEqual(len(lines), 1, text)
+            self.assertTrue(lines[0].startswith("steps,who=sam count=8432i "), lines[0])
+            self.assertEqual(warns, [], text)
+
+    def test_steps_only_day_and_not_confused_with_exercises(self):
+        lines, _ = self.parse(body="steps 12000\nstep-ups 25x10\n")
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(lines[0].startswith("steps,who=sam count=12000i "))
+        self.assertTrue(lines[1].startswith("lift,who=sam,exercise=step-ups "))
+
+    def test_steps_same_day_same_timestamp(self):
+        a, _ = self.parse(body="steps 5000\n")
+        b, _ = self.parse(body="steps 7000\n")
+        self.assertEqual(a[0].split()[-1], b[0].split()[-1])  # a corrected count overwrites
+
+
 class MultiSessionTests(unittest.TestCase):
     LOG = """sam 2026-11-06 Legs
 bw 184

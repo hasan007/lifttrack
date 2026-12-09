@@ -7,6 +7,7 @@ Note format (one note per workout):
     Lines:   exercise  WEIGHTxREPS [WEIGHTxREPS ...]
              WEIGHTxREPSxSETS  means that many identical sets
              bw 182            logs bodyweight
+             steps 8432        logs that day's step count (commas ok: steps 8,432)
 
 Sources (pick one):
     --notes       read a folder in the macOS Notes app (needs macOS)
@@ -33,6 +34,7 @@ from pathlib import Path
 TITLE_RE = re.compile(r"^\s*(?:([A-Za-z][\w-]*)\s+)?(\d{4}-\d{2}-\d{2})\b\s*(.*)$")
 SET_RE = re.compile(r"^(\d+(?:\.\d+)?)[x×](\d+)(?:[x×](\d+))?$", re.IGNORECASE)
 BW_RE = re.compile(r"^(?:bw|bodyweight)\s+(\d+(?:\.\d+)?)\s*(?:lbs?|kg)?\s*$", re.IGNORECASE)
+STEPS_RE = re.compile(r"^steps?\s*[:=]?\s*(\d{1,3}(?:,\d{3})+|\d+)\s*(?:steps)?\s*$", re.IGNORECASE)
 
 APPLESCRIPT = r'''
 on run argv
@@ -120,9 +122,10 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
             skipping = session is None
             continue
         bw = BW_RE.match(line)
+        st = STEPS_RE.match(line)
         tokens = line.split()
         name_parts, sets, bad = [], [], []
-        if not bw:
+        if not bw and not st:
             for tok in tokens:
                 sm = SET_RE.match(tok)
                 if sm:
@@ -141,6 +144,10 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
         who, base_ns = session
         if bw:
             lines.append(f"bodyweight,who={who} weight={fmt(float(bw.group(1)))} {base_ns}")
+            continue
+        if st:
+            # one point per athlete per day: re-imports and a corrected number overwrite it
+            lines.append(f"steps,who={who} count={int(st.group(1).replace(',', ''))}i {base_ns}")
             continue
         if bad:
             warn(f"ignoring {bad} in line {line!r}")
