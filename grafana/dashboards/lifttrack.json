@@ -6,7 +6,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 7,
+  "version": 8,
   "editable": true,
   "refresh": "5m",
   "time": {
@@ -820,8 +820,8 @@
     {
       "id": 15,
       "type": "bargauge",
-      "title": "Steps: latest day (goal 10,000)",
-      "description": "Most recent logged step count per person in the selected range. Red under 5,000, yellow 5,000 to 9,999, green at 10,000 or more. Edit the panel thresholds to change the goal.",
+      "title": "Miles walked, last 7 days (goal 30)",
+      "description": "Steps logged in the last 7 days, converted to miles at 2,200 steps per mile (change stepsPerMile in the query to match your stride). Ignores the dashboard time range. Red under 15 miles, yellow 15 to 29, green at 30 or more; edit the panel max and thresholds to change the goal.",
       "datasource": {
         "type": "influxdb",
         "uid": "lifttrack-influx"
@@ -839,16 +839,16 @@
             "uid": "lifttrack-influx"
           },
           "refId": "A",
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"steps\" and r._field == \"count\" and contains(value: r.who, set: ${who:json}))\n  |> group(columns: [\"who\"])\n  |> last()\n  |> keep(columns: [\"who\", \"_value\"])\n"
+          "query": "stepsPerMile = 2200.0\n\nfrom(bucket: \"lifts\")\n  |> range(start: -7d)\n  |> filter(fn: (r) => r._measurement == \"steps\" and r._field == \"count\" and contains(value: r.who, set: ${who:json}))\n  |> group(columns: [\"who\"])\n  |> sum()\n  |> map(fn: (r) => ({who: r.who, _value: float(v: r._value) / stepsPerMile}))\n"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "displayName": "${__field.labels.who}",
           "min": 0,
-          "max": 10000,
-          "unit": "none",
-          "decimals": 0,
+          "max": 30,
+          "unit": "suffix: mi",
+          "decimals": 1,
           "color": {
             "mode": "thresholds"
           },
@@ -861,11 +861,11 @@
               },
               {
                 "color": "yellow",
-                "value": 5000.0
+                "value": 15
               },
               {
                 "color": "green",
-                "value": 10000
+                "value": 30
               }
             ]
           }
