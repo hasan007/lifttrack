@@ -58,7 +58,7 @@ git pull
 bash scripts/setup-grafana.sh
 ```
 
-This installs Grafana with Homebrew, connects it to your local InfluxDB, and imports a **LiftTrack** dashboard with **Athlete** and **Lift** dropdowns: current/best e1RM, top set per day, weekly volume by lift, best e1RM per lift, training days per week, bodyweight, a **step tracker** (miles walked in the last 7 days against a 30 mile goal, average steps per day, and steps per day) and a table of recent sets. Open <http://localhost:3000> (first login `admin` / `admin`, then set a new password).
+This installs Grafana with Homebrew, connects it to your local InfluxDB, and imports a **LiftTrack** dashboard with **Athlete** and **Lift** dropdowns (both default to All): a lift summary table (current and best e1RM, heaviest set and sessions for every athlete and lift), then one e1RM chart and one top-set chart per lift side by side, weekly volume by lift, best e1RM per lift, training days per week, bodyweight, a **step tracker** (miles walked in the last 7 days against a 30 mile goal, average steps per day, and steps per day) and a table of recent sets. Open <http://localhost:3000> (first login `admin` / `admin`, then set a new password).
 
 You need an InfluxDB API token with **read** access to the `lifts` bucket. A separate read-only token is safest. The script asks for it and never stores it in the repo; Grafana keeps it in its own database.
 

@@ -6,7 +6,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 8,
+  "version": 9,
   "editable": true,
   "refresh": "5m",
   "time": {
@@ -48,17 +48,23 @@
         "definition": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"lifts\", tag: \"exercise\", start: -5y)",
         "refresh": 2,
         "sort": 1,
-        "multi": false,
-        "includeAll": false,
-        "hide": 0
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
       }
     ]
   },
   "panels": [
     {
       "id": 1,
-      "type": "stat",
-      "title": "Current e1RM",
+      "type": "table",
+      "title": "Lift summary: every lift, every athlete",
+      "description": "One row per athlete and lift for the selected time range. Current e1RM is the best set of the latest session, Best e1RM and Heaviest set are the highs in range, Sessions counts days the lift was trained. Use the Athlete and Lift dropdowns to narrow it; click a column header to sort.",
       "datasource": {
         "type": "influxdb",
         "uid": "lifttrack-influx"
@@ -66,8 +72,8 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 6,
-        "h": 4
+        "w": 24,
+        "h": 9
       },
       "targets": [
         {
@@ -75,205 +81,95 @@
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "displayName": "${__field.labels.who}",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          }
+          "refId": "A",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and contains(value: r.who, set: ${who:json}) and contains(value: r.exercise, set: ${exercise:json}))\n  |> group(columns: [\"who\", \"exercise\"])\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> last()\n  |> group()\n  |> keep(columns: [\"who\", \"exercise\", \"_value\"])\n  |> rename(columns: {_value: \"Current e1RM\"})\n"
         },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value_and_name"
-      },
-      "description": "Most recent daily best estimated 1-rep max for the selected lift."
-    },
-    {
-      "id": 2,
-      "type": "stat",
-      "title": "Best e1RM in range",
-      "datasource": {
-        "type": "influxdb",
-        "uid": "lifttrack-influx"
-      },
-      "gridPos": {
-        "x": 6,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "targets": [
         {
           "datasource": {
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "displayName": "${__field.labels.who}",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          }
+          "refId": "B",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and contains(value: r.who, set: ${who:json}) and contains(value: r.exercise, set: ${exercise:json}))\n  |> group(columns: [\"who\", \"exercise\"])\n  |> max()\n  |> group()\n  |> keep(columns: [\"who\", \"exercise\", \"_value\"])\n  |> rename(columns: {_value: \"Best e1RM\"})\n"
         },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "max"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value_and_name"
-      }
-    },
-    {
-      "id": 3,
-      "type": "stat",
-      "title": "Heaviest set in range",
-      "datasource": {
-        "type": "influxdb",
-        "uid": "lifttrack-influx"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "targets": [
         {
           "datasource": {
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"weight\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "displayName": "${__field.labels.who}",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          }
+          "refId": "C",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"weight\" and contains(value: r.who, set: ${who:json}) and contains(value: r.exercise, set: ${exercise:json}))\n  |> group(columns: [\"who\", \"exercise\"])\n  |> max()\n  |> group()\n  |> keep(columns: [\"who\", \"exercise\", \"_value\"])\n  |> rename(columns: {_value: \"Heaviest set\"})\n"
         },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "max"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value_and_name"
-      }
-    },
-    {
-      "id": 4,
-      "type": "stat",
-      "title": "Sessions with this lift",
-      "datasource": {
-        "type": "influxdb",
-        "uid": "lifttrack-influx"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "targets": [
         {
           "datasource": {
             "type": "influxdb",
             "uid": "lifttrack-influx"
           },
-          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and r.exercise == \"${exercise}\" and contains(value: r.who, set: ${who:json}))\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> group(columns: [\"who\"])\n  |> keep(columns: [\"_time\", \"_value\", \"who\"])\n",
-          "refId": "A"
+          "refId": "D",
+          "query": "from(bucket: \"lifts\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"lift\" and r._field == \"e1rm\" and contains(value: r.who, set: ${who:json}) and contains(value: r.exercise, set: ${exercise:json}))\n  |> group(columns: [\"who\", \"exercise\"])\n  |> aggregateWindow(every: 1d, fn: count, createEmpty: false)\n  |> count()\n  |> group()\n  |> keep(columns: [\"who\", \"exercise\", \"_value\"])\n  |> rename(columns: {_value: \"Sessions\"})\n"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "who": "Athlete",
+              "exercise": "Lift"
+            },
+            "indexByName": {
+              "Athlete": 0,
+              "Lift": 1,
+              "Current e1RM": 2,
+              "Best e1RM": 3,
+              "Heaviest set": 4,
+              "Sessions": 5
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Athlete"
+              },
+              {
+                "field": "Lift"
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "displayName": "${__field.labels.who}",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
+          "decimals": 1,
+          "custom": {
+            "align": "auto"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sessions"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "reduceOptions": {
-          "calcs": [
-            "count"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value_and_name"
+        "showHeader": true,
+        "cellHeight": "sm"
       }
     },
     {
@@ -287,7 +183,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 9,
         "w": 24,
         "h": 8
       },
@@ -365,16 +261,16 @@
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Estimated 1RM (Epley), best set per day",
+      "title": "Estimated 1RM (Epley), best set per day: ${exercise}",
       "datasource": {
         "type": "influxdb",
         "uid": "lifttrack-influx"
       },
       "gridPos": {
         "x": 0,
-        "y": 12,
-        "w": 12,
-        "h": 9
+        "y": 17,
+        "w": 24,
+        "h": 8
       },
       "targets": [
         {
@@ -409,21 +305,24 @@
           "mode": "multi"
         }
       },
-      "description": "weight x (1 + reps/30). Lets you compare sets with different rep counts."
+      "description": "weight x (1 + reps/30). Lets you compare sets with different rep counts.",
+      "repeat": "exercise",
+      "repeatDirection": "h",
+      "maxPerRow": 3
     },
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Top set weight per day",
+      "title": "Top set weight per day: ${exercise}",
       "datasource": {
         "type": "influxdb",
         "uid": "lifttrack-influx"
       },
       "gridPos": {
-        "x": 12,
-        "y": 12,
-        "w": 12,
-        "h": 9
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 8
       },
       "targets": [
         {
@@ -457,7 +356,10 @@
         "tooltip": {
           "mode": "multi"
         }
-      }
+      },
+      "repeat": "exercise",
+      "repeatDirection": "h",
+      "maxPerRow": 3
     },
     {
       "id": 7,
@@ -469,7 +371,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 34,
         "w": 12,
         "h": 9
       },
@@ -519,7 +421,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 21,
+        "y": 34,
         "w": 12,
         "h": 9
       },
@@ -575,7 +477,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 43,
         "w": 16,
         "h": 7
       },
@@ -638,7 +540,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 30,
+        "y": 43,
         "w": 8,
         "h": 7
       },
@@ -694,7 +596,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 50,
         "w": 12,
         "h": 8
       },
@@ -741,7 +643,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 37,
+        "y": 50,
         "w": 12,
         "h": 8
       },
@@ -790,7 +692,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 53,
+        "y": 66,
         "w": 24,
         "h": 10
       },
@@ -828,7 +730,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 45,
+        "y": 58,
         "w": 6,
         "h": 8
       },
@@ -896,7 +798,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 45,
+        "y": 58,
         "w": 6,
         "h": 8
       },
@@ -963,7 +865,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 45,
+        "y": 58,
         "w": 12,
         "h": 8
       },
