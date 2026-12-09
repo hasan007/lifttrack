@@ -85,6 +85,19 @@ class ParseTests(unittest.TestCase):
             self.assertTrue(lines[0].startswith(f"steps,who=sam count={n}i "), lines[0])
             self.assertEqual(warns, [], text)
 
+    def test_protein_lines(self):
+        for text, g in (("Protein 150g", "150.0"), ("protein: 150", "150.0"), ("Protein - 162.5 g", "162.5"),
+                        ("150g protein", "150.0"), ("120 grams of protein", "120.0")):
+            lines, warns = self.parse(body=text + "\n")
+            self.assertEqual(len(lines), 1, text)
+            self.assertTrue(lines[0].startswith(f"protein,who=sam grams={g} "), lines[0])
+            self.assertEqual(warns, [], text)
+
+    def test_protein_not_confused(self):
+        for text in ("protein shake after", "protein bar 20x3 nope", "high protein day"):
+            lines, _ = self.parse(body=text + "\n")
+            self.assertFalse(any(l.startswith("protein,") for l in lines), text)
+
     def test_other_text_is_not_steps(self):
         for text in ("Walking to the gym was nice", "felt like 10000 steps", "8432", "bench 135x8 steps"):
             lines, _ = self.parse(body=text + "\n")

@@ -8,6 +8,7 @@ Note format (one note per workout):
              WEIGHTxREPSxSETS  means that many identical sets
              bw 182            logs bodyweight
              steps 8432        logs that day's step count (also: Walking - 10,000 steps)
+             protein 150g      logs that day's protein in grams (also: Protein - 150g, 150g protein)
 
 Sources (pick one):
     --notes       read a folder in the macOS Notes app (needs macOS)
@@ -38,6 +39,10 @@ _NUM = r"(?P<n>\d{1,3}(?:,\d{3})+|\d+)"
 # "steps 8432", "steps: 8,432", "walking 9000", "Walking - 10,000 steps", "8432 steps"
 STEPS_RE = re.compile(rf"^(?:steps?|walking|walk)\s*[:=\-\u2013\u2014]?\s*{_NUM}\s*(?:steps)?\s*$", re.IGNORECASE)
 STEPS_TRAIL_RE = re.compile(rf"^(?:[A-Za-z][A-Za-z ]*?\s*[:=\-\u2013\u2014]\s*)?{_NUM}\s+steps\s*$", re.IGNORECASE)
+_GRAMS = r"(?P<g>\d+(?:\.\d+)?)\s*(?:g|gr|grams?)?"
+# "Protein 150g", "protein: 150", "Protein - 150 g", "150g protein"
+PROTEIN_RE = re.compile(rf"^protein\s*[:=\-\u2013\u2014]?\s*{_GRAMS}\s*$", re.IGNORECASE)
+PROTEIN_TRAIL_RE = re.compile(rf"^(?P<g>\d+(?:\.\d+)?)\s*(?:g|gr|grams?)\s+(?:of\s+)?protein\s*$", re.IGNORECASE)
 
 APPLESCRIPT = r'''
 on run argv
@@ -126,9 +131,10 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
             continue
         bw = BW_RE.match(line)
         st = STEPS_RE.match(line) or STEPS_TRAIL_RE.match(line)
+        pr = PROTEIN_RE.match(line) or PROTEIN_TRAIL_RE.match(line)
         tokens = line.split()
         name_parts, sets, bad = [], [], []
-        if not bw and not st:
+        if not bw and not st and not pr:
             for tok in tokens:
                 sm = SET_RE.match(tok)
                 if sm:
@@ -147,6 +153,10 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
         who, base_ns = session
         if bw:
             lines.append(f"bodyweight,who={who} weight={fmt(float(bw.group(1)))} {base_ns}")
+            continue
+        if pr:
+            # one point per athlete per day, like steps
+            lines.append(f"protein,who={who} grams={fmt(float(pr.group('g')))} {base_ns}")
             continue
         if st:
             # one point per athlete per day: re-imports and a corrected number overwrite it

@@ -24,6 +24,7 @@ bench 135x8 145x6 155x5
 ohp 95x8x3          <- weight x reps x number of sets (3 sets of 8 at 95)
 incline db 50x10 50x9
 bw 182              <- bodyweight
+protein 150g        <- that day's protein in grams ("Protein - 150g" works too)
 steps 8432          <- that day's step count; "Walking - 10,000 steps" works too (rest days fine)
 felt strong today   <- lines with no sets are ignored
 ```
@@ -58,7 +59,7 @@ git pull
 bash scripts/setup-grafana.sh
 ```
 
-This installs Grafana with Homebrew, connects it to your local InfluxDB, and imports a **LiftTrack** dashboard with **Athlete** and **Lift** dropdowns (both default to All): a lift summary table (current and best e1RM, heaviest set and sessions for every athlete and lift), then one e1RM chart and one top-set chart per lift side by side, weekly volume by lift, best e1RM per lift, training days per week, bodyweight, a **step tracker** (miles walked in the last 7 days against a 30 mile goal, average steps per day, and steps per day) and a table of recent sets. Open <http://localhost:3000> (first login `admin` / `admin`, then set a new password).
+This installs Grafana with Homebrew, connects it to your local InfluxDB, and imports a **LiftTrack** dashboard with **Athlete** and **Lift** dropdowns (both default to All): a lift summary table (current and best e1RM, heaviest set and sessions for every athlete and lift), then one e1RM chart and one top-set chart per lift side by side, weekly volume by lift, best e1RM per lift, training days per week, bodyweight, a **step tracker** (miles walked in the last 7 days against a 30 mile goal, average steps per day, and steps per day), a **protein tracker** (average and per day against a 150 g target) and a table of recent sets. Open <http://localhost:3000> (first login `admin` / `admin`, then set a new password).
 
 You need an InfluxDB API token with **read** access to the `lifts` bucket. A separate read-only token is safest. The script asks for it and never stores it in the repo; Grafana keeps it in its own database.
 
