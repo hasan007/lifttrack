@@ -24,7 +24,7 @@ bench 135x8 145x6 155x5
 ohp 95x8x3          <- weight x reps x number of sets (3 sets of 8 at 95)
 incline db 50x10 50x9
 bw 182              <- bodyweight
-steps 8432          <- that day's step count (commas ok, works on rest days too)
+steps 8432          <- that day's step count; "Walking - 10,000 steps" works too (rest days fine)
 felt strong today   <- lines with no sets are ignored
 ```
 

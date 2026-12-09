@@ -76,6 +76,20 @@ class ParseTests(unittest.TestCase):
             self.assertTrue(lines[0].startswith("steps,who=sam count=8432i "), lines[0])
             self.assertEqual(warns, [], text)
 
+    def test_walking_format(self):
+        for text, n in (("Walking - 10,000 steps", 10000), ("Walking - 12,000 steps", 12000),
+                        ("walking 9000", 9000), ("Walk: 7,500 steps", 7500), ("8432 steps", 8432),
+                        ("Walking \u2013 6,000 steps", 6000)):
+            lines, warns = self.parse(body=text + "\n")
+            self.assertEqual(len(lines), 1, text)
+            self.assertTrue(lines[0].startswith(f"steps,who=sam count={n}i "), lines[0])
+            self.assertEqual(warns, [], text)
+
+    def test_other_text_is_not_steps(self):
+        for text in ("Walking to the gym was nice", "felt like 10000 steps", "8432", "bench 135x8 steps"):
+            lines, _ = self.parse(body=text + "\n")
+            self.assertFalse(any(l.startswith("steps,") for l in lines), text)
+
     def test_steps_only_day_and_not_confused_with_exercises(self):
         lines, _ = self.parse(body="steps 12000\nstep-ups 25x10\n")
         self.assertEqual(len(lines), 2)

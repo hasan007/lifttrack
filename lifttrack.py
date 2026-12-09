@@ -7,7 +7,7 @@ Note format (one note per workout):
     Lines:   exercise  WEIGHTxREPS [WEIGHTxREPS ...]
              WEIGHTxREPSxSETS  means that many identical sets
              bw 182            logs bodyweight
-             steps 8432        logs that day's step count (commas ok: steps 8,432)
+             steps 8432        logs that day's step count (also: Walking - 10,000 steps)
 
 Sources (pick one):
     --notes       read a folder in the macOS Notes app (needs macOS)
@@ -34,7 +34,10 @@ from pathlib import Path
 TITLE_RE = re.compile(r"^\s*(?:([A-Za-z][\w-]*)\s+)?(\d{4}-\d{2}-\d{2})\b\s*(.*)$")
 SET_RE = re.compile(r"^(\d+(?:\.\d+)?)[x×](\d+)(?:[x×](\d+))?$", re.IGNORECASE)
 BW_RE = re.compile(r"^(?:bw|bodyweight)\s+(\d+(?:\.\d+)?)\s*(?:lbs?|kg)?\s*$", re.IGNORECASE)
-STEPS_RE = re.compile(r"^steps?\s*[:=]?\s*(\d{1,3}(?:,\d{3})+|\d+)\s*(?:steps)?\s*$", re.IGNORECASE)
+_NUM = r"(?P<n>\d{1,3}(?:,\d{3})+|\d+)"
+# "steps 8432", "steps: 8,432", "walking 9000", "Walking - 10,000 steps", "8432 steps"
+STEPS_RE = re.compile(rf"^(?:steps?|walking|walk)\s*[:=\-\u2013\u2014]?\s*{_NUM}\s*(?:steps)?\s*$", re.IGNORECASE)
+STEPS_TRAIL_RE = re.compile(rf"^(?:[A-Za-z][A-Za-z ]*?\s*[:=\-\u2013\u2014]\s*)?{_NUM}\s+steps\s*$", re.IGNORECASE)
 
 APPLESCRIPT = r'''
 on run argv
@@ -122,7 +125,7 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
             skipping = session is None
             continue
         bw = BW_RE.match(line)
-        st = STEPS_RE.match(line)
+        st = STEPS_RE.match(line) or STEPS_TRAIL_RE.match(line)
         tokens = line.split()
         name_parts, sets, bad = [], [], []
         if not bw and not st:
@@ -147,7 +150,7 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
             continue
         if st:
             # one point per athlete per day: re-imports and a corrected number overwrite it
-            lines.append(f"steps,who={who} count={int(st.group(1).replace(',', ''))}i {base_ns}")
+            lines.append(f"steps,who={who} count={int(st.group('n').replace(',', ''))}i {base_ns}")
             continue
         if bad:
             warn(f"ignoring {bad} in line {line!r}")
