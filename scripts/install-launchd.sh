@@ -39,6 +39,11 @@ LIFT_WHO=$WHO
 # Optional: let a model reword the coach notes (prompt on stdin, text on stdout), e.g.
 # LIFT_LLM_CMD="claude -p --permission-mode dontAsk"
 # LIFT_LLM_CMD="ollama run llama3.2"
+# Optional: text coach notes and nudges by iMessage (see README, "Texting"). Only listed people get texts.
+# LIFT_NOTIFY="hasan=+15551234567,yasin=yasin@example.com"
+# LIFT_NOTIFY_QUIET=22-8
+# LIFT_NOTIFY_WEEKLY=sun@19
+# LIFT_NOTIFY_NUDGE_DAYS=3
 EOF2
   chmod 600 "$ENV_FILE"
 fi
@@ -53,7 +58,7 @@ cat > "$PLIST" <<EOF
   <array>
     <string>/bin/bash</string>
     <string>-c</string>
-    <string>export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; set -a; . "$ENV_FILE"; "$PYTHON" "$REPO/lifttrack.py" --notes --push; "$PYTHON" "$REPO/insights.py" --push</string>
+    <string>export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; set -a; . "$ENV_FILE"; "$PYTHON" "$REPO/lifttrack.py" --notes --push; "$PYTHON" "$REPO/insights.py" --push; "$PYTHON" "$REPO/notify.py"</string>
   </array>
   <key>StartInterval</key><integer>300</integer>
   <key>RunAtLoad</key><true/>
@@ -69,5 +74,5 @@ launchctl bootstrap "gui/$(id -u)" "$PLIST"
 echo
 echo "Installed. It runs now and then every 5 minutes."
 echo "Log: $LOG   (tail -f it to watch)"
-echo "If macOS asks whether python may control Notes, click OK."
+echo "If macOS asks whether python may control Notes (or Messages), click OK."
 echo "If the log shows an Automation/permission error, see 'Permissions' in the README."

@@ -104,6 +104,40 @@ echo "LIFT_LLM_CMD=\"$(command -v claude) -p --permission-mode dontAsk\"" >> ~/.
 
 *A local model (Ollama):* `LIFT_LLM_CMD="ollama run llama3.2"` (check Ollama's docs for current model names).
 
+## Texting (iMessage)
+
+`notify.py` texts people their coach notes and nudges through the Messages app on the Mac that runs the sync. It runs at the end of every 5-minute sync, after the notes are written, and only messages people listed in `LIFT_NOTIFY`.
+
+| Message | When |
+|---|---|
+| Session note | once, after someone logs a session (only within a day of the session, so turning this on never sends old history) |
+| Weekly recap | once a week, default Sunday from 19:00 |
+| Nudge | "no session logged in N days", once per gap, default after 3 days |
+
+Nothing is sent during quiet hours (default 22:00 to 08:00); it waits for the next run. Sent messages are recorded in `~/.config/lifttrack/notify-state.json`, so nobody gets the same text twice, and a failed send is retried on the next run.
+
+Setup:
+
+1. Make sure the Mac is signed in to iMessage (Messages app, Settings, iMessage) and each friend is reachable by iMessage, ideally by the phone number or Apple ID email you list. Get each friend's OK first.
+2. Add to `~/.config/lifttrack/env`:
+   ```
+   LIFT_NOTIFY="hasan=+15551234567,yasin=yasin@example.com"
+   # optional
+   LIFT_NOTIFY_QUIET=22-8
+   LIFT_NOTIFY_WEEKLY=sun@19
+   LIFT_NOTIFY_NUDGE_DAYS=3
+   ```
+   Names must match the names in your notes (`hasan`, `yasin`, ...).
+3. Test sending to yourself. macOS will ask whether the app may control Messages; click OK:
+   ```bash
+   set -a; . ~/.config/lifttrack/env; set +a
+   python3 notify.py --test hasan
+   ```
+4. Preview what the real run would send, without sending: `python3 notify.py --dry-run`.
+5. Run `bash scripts/install-launchd.sh` (keep your settings) once so the job includes the notifier.
+
+To stop texting someone, remove them from `LIFT_NOTIFY`. Empty or unset means nothing is sent. Phone numbers stay in the env file on your Mac and never go into the repo.
+
 ## Sharing with a friend
 
 1. In Notes, right-click the `Lifting` folder > Share Folder and invite your friend.
