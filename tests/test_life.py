@@ -85,6 +85,11 @@ class OutputTests(unittest.TestCase):
         self.assertEqual(d["sam"]["prayers"][date(2026, 12, 9)], 4.0)
         self.assertEqual(d["sam"]["pages"][date(2026, 12, 10)], 25.0)
 
+    def test_query_converts_mixed_types_before_merging(self):
+        # int counts (steps, pages, prayers) and float grams (protein) must not collide in one table
+        q = life.DAILY_FLUX.format(bucket="lifts", days=30)
+        self.assertLess(q.index("toFloat()"), q.index("group()"))
+
     def test_targets_env(self):
         t = life.targets_from_env({"LIFT_TARGET_PAGES": "30", "LIFT_TARGET_STEPS": "bad"})
         self.assertEqual(t["pages"], 30.0)

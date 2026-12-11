@@ -46,6 +46,7 @@ MEASURES = {"steps": "count", "protein": "grams", "pages": "count", "prayers": "
 DAILY_FLUX = '''from(bucket: "{bucket}")
   |> range(start: -{days}d)
   |> filter(fn: (r) => (r._measurement == "steps" and r._field == "count") or (r._measurement == "protein" and r._field == "grams") or (r._measurement == "pages" and r._field == "count") or (r._measurement == "prayers" and r._field == "count"))
+  |> toFloat()
   |> keep(columns: ["_time", "_value", "who", "_measurement"])
   |> group()
 '''
