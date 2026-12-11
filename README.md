@@ -25,6 +25,8 @@ ohp 95x8x3          <- weight x reps x number of sets (3 sets of 8 at 95)
 incline db 50x10 50x9
 bw 182              <- bodyweight
 protein 150g        <- that day's protein in grams ("Protein - 150g" works too)
+pages 25            <- pages read that day ("Reading - 25 pages" works too)
+prayers 5           <- prayers prayed that day, 0 to 5 (or: prayers fajr dhuhr asr)
 steps 8432          <- that day's step count; "Walking - 10,000 steps" works too (rest days fine)
 felt strong today   <- lines with no sets are ignored
 ```
@@ -103,6 +105,23 @@ echo "LIFT_LLM_CMD=\"$(command -v claude) -p --permission-mode dontAsk\"" >> ~/.
 - Preview the reworded notes without saving them: `set -a; . ~/.config/lifttrack/env; set +a; python3 insights.py`
 
 *A local model (Ollama):* `LIFT_LLM_CMD="ollama run llama3.2"` (check Ollama's docs for current model names).
+
+## Wheel of life (Mind, Body, Spirit)
+
+`life.py` turns your logs into three scores out of 10, recalculated every 5 minutes from the last 7 days:
+
+| Score | Based on |
+|---|---|
+| **Mind** | pages read, against `LIFT_TARGET_PAGES` a day (default 20) |
+| **Spirit** | prayers prayed, out of 5 a day |
+| **Body** | the average of: training days against `LIFT_TARGET_SESSIONS` a week (default 4), steps against `LIFT_TARGET_STEPS` (default 10,000) and protein against `LIFT_TARGET_PROTEIN` (default 150 g) |
+
+A day with nothing logged counts as zero, and each part is capped at 10. Someone who has never logged a thing (say, pages) gets no score for it instead of a zero, and Body only averages the parts they do log. The scores are stored in InfluxDB (`lifescore`), the Grafana dashboard shows a Mind/Body/Spirit gauge per athlete, a trend over time, pages per day and a prayer calendar, and a one-line weekly summary appears in the Coach notes table (period `life`). No model is involved. Targets can be set in `~/.config/lifttrack/env`; the example lines are in the commented block there.
+
+```bash
+python3 life.py            # print the latest scores, write nothing
+python3 life.py --push     # write them (the background job does this every 5 minutes)
+```
 
 ## Texting (iMessage)
 

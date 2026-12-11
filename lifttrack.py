@@ -9,6 +9,8 @@ Note format (one note per workout):
              bw 182            logs bodyweight
              steps 8432        logs that day's step count (also: Walking - 10,000 steps)
              protein 150g      logs that day's protein in grams (also: Protein - 150g, 150g protein)
+             pages 25          logs pages read that day (also: Reading - 25 pages)
+             prayers 5         logs prayers prayed that day, 0 to 5 (also: prayers fajr dhuhr asr)
 
 Sources (pick one):
     --notes       read a folder in the macOS Notes app (needs macOS)
@@ -43,6 +45,30 @@ _GRAMS = r"(?P<g>\d+(?:\.\d+)?)\s*(?:g|gr|grams?)?"
 # "Protein 150g", "protein: 150", "Protein - 150 g", "150g protein"
 PROTEIN_RE = re.compile(rf"^protein\s*[:=\-\u2013\u2014]?\s*{_GRAMS}\s*$", re.IGNORECASE)
 PROTEIN_TRAIL_RE = re.compile(rf"^(?P<g>\d+(?:\.\d+)?)\s*(?:g|gr|grams?)\s+(?:of\s+)?protein\s*$", re.IGNORECASE)
+_COUNT = r"(?P<n>\d{1,4})"
+# "pages 25", "Reading - 25 pages", "read: 25", "25 pages"
+PAGES_RE = re.compile(rf"^(?:pages?|read(?:ing)?)\s*[:=\-\u2013\u2014]?\s*{_COUNT}\s*(?:pages?)?\s*$", re.IGNORECASE)
+PAGES_TRAIL_RE = re.compile(rf"^(?:[A-Za-z][A-Za-z ]*?\s*[:=\-\u2013\u2014]\s*)?{_COUNT}\s+pages?\s*$", re.IGNORECASE)
+# "prayers 5", "Prayers: 4/5", "5 prayers", or the names: "prayers fajr dhuhr asr"
+PRAYERS_RE = re.compile(r"^(?:prayers?|prayed|salah|salat)\s*[:=\-\u2013\u2014]?\s*(?P<n>\d)(?:\s*/\s*5)?\s*$", re.IGNORECASE)
+PRAYERS_TRAIL_RE = re.compile(r"^(?P<n>\d)\s+(?:prayers?|salah|salat)\s*$", re.IGNORECASE)
+PRAYERS_NAMES_RE = re.compile(r"^(?:prayers?|prayed|salah|salat)\s*[:=\-\u2013\u2014]?\s+(?P<names>[A-Za-z][A-Za-z ,&+/-]*)$", re.IGNORECASE)
+PRAYER_NAMES = {"fajr": "fajr", "fajar": "fajr", "subh": "fajr", "dhuhr": "dhuhr", "zuhr": "dhuhr", "duhr": "dhuhr",
+                "asr": "asr", "maghrib": "maghrib", "magrib": "maghrib", "isha": "isha", "ishaa": "isha", "esha": "isha"}
+
+
+def count_prayers(line: str):
+    """Return the number of prayers a line logs (0 to 5), or None if the line is not a prayers line."""
+    m = PRAYERS_RE.match(line) or PRAYERS_TRAIL_RE.match(line)
+    if m:
+        n = int(m.group("n"))
+        return n if n <= 5 else None
+    m = PRAYERS_NAMES_RE.match(line)
+    if m:
+        words = [w for w in re.split(r"[\s,&+/-]+", m.group("names").lower()) if w]
+        if words and all(w in PRAYER_NAMES for w in words):
+            return len({PRAYER_NAMES[w] for w in words})
+    return None
 
 APPLESCRIPT = r'''
 on run argv
@@ -132,9 +158,11 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
         bw = BW_RE.match(line)
         st = STEPS_RE.match(line) or STEPS_TRAIL_RE.match(line)
         pr = PROTEIN_RE.match(line) or PROTEIN_TRAIL_RE.match(line)
+        pg = PAGES_RE.match(line) or PAGES_TRAIL_RE.match(line)
+        pray = count_prayers(line)
         tokens = line.split()
         name_parts, sets, bad = [], [], []
-        if not bw and not st and not pr:
+        if not bw and not st and not pr and not pg and pray is None:
             for tok in tokens:
                 sm = SET_RE.match(tok)
                 if sm:
@@ -153,6 +181,12 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
         who, base_ns = session
         if bw:
             lines.append(f"bodyweight,who={who} weight={fmt(float(bw.group(1)))} {base_ns}")
+            continue
+        if pray is not None:
+            lines.append(f"prayers,who={who} count={pray}i {base_ns}")
+            continue
+        if pg:
+            lines.append(f"pages,who={who} count={int(pg.group('n'))}i {base_ns}")
             continue
         if pr:
             # one point per athlete per day, like steps

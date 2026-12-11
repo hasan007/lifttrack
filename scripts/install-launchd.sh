@@ -44,6 +44,11 @@ LIFT_WHO=$WHO
 # LIFT_NOTIFY_QUIET=22-8
 # LIFT_NOTIFY_WEEKLY=sun@19
 # LIFT_NOTIFY_NUDGE_DAYS=3
+# Optional targets for the Mind/Body/Spirit scores (defaults shown)
+# LIFT_TARGET_PAGES=20
+# LIFT_TARGET_STEPS=10000
+# LIFT_TARGET_PROTEIN=150
+# LIFT_TARGET_SESSIONS=4
 EOF2
   chmod 600 "$ENV_FILE"
 fi
@@ -58,7 +63,7 @@ cat > "$PLIST" <<EOF
   <array>
     <string>/bin/bash</string>
     <string>-c</string>
-    <string>export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; set -a; . "$ENV_FILE"; "$PYTHON" "$REPO/lifttrack.py" --notes --push; "$PYTHON" "$REPO/insights.py" --push; "$PYTHON" "$REPO/notify.py"</string>
+    <string>export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; set -a; . "$ENV_FILE"; "$PYTHON" "$REPO/lifttrack.py" --notes --push; "$PYTHON" "$REPO/insights.py" --push; "$PYTHON" "$REPO/life.py" --push; "$PYTHON" "$REPO/notify.py"</string>
   </array>
   <key>StartInterval</key><integer>300</integer>
   <key>RunAtLoad</key><true/>

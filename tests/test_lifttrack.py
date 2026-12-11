@@ -98,6 +98,37 @@ class ParseTests(unittest.TestCase):
             lines, _ = self.parse(body=text + "\n")
             self.assertFalse(any(l.startswith("protein,") for l in lines), text)
 
+    def test_pages_lines(self):
+        for text, n in (("pages 25", 25), ("Pages: 40", 40), ("Reading - 25 pages", 25), ("read 12", 12), ("30 pages", 30)):
+            lines, warns = self.parse(body=text + "\n")
+            self.assertEqual(len(lines), 1, text)
+            self.assertTrue(lines[0].startswith(f"pages,who=sam count={n}i "), lines[0])
+            self.assertEqual(warns, [], text)
+
+    def test_pages_not_confused(self):
+        for text in ("read 30m", "reading was hard today", "pages of the book were boring", "read 30 minutes"):
+            lines, _ = self.parse(body=text + "\n")
+            self.assertFalse(any(l.startswith("pages,") for l in lines), text)
+
+    def test_prayers_count_lines(self):
+        for text, n in (("prayers 5", 5), ("Prayers: 4/5", 4), ("Prayers - 3", 3), ("5 prayers", 5), ("prayers 0", 0)):
+            lines, warns = self.parse(body=text + "\n")
+            self.assertEqual(len(lines), 1, text)
+            self.assertTrue(lines[0].startswith(f"prayers,who=sam count={n}i "), lines[0])
+            self.assertEqual(warns, [], text)
+
+    def test_prayers_by_name(self):
+        for text, n in (("prayers fajr dhuhr asr", 3), ("Prayers: Fajr, Zuhr, Asr, Maghrib, Isha", 5),
+                        ("prayers fajr fajr", 1)):
+            lines, _ = self.parse(body=text + "\n")
+            self.assertEqual(len(lines), 1, text)
+            self.assertTrue(lines[0].startswith(f"prayers,who=sam count={n}i "), lines[0])
+
+    def test_prayers_not_confused(self):
+        for text in ("prayers 6", "prayers were hard today", "prayers fajr and lots of tea", "prayer mat 50x2"):
+            lines, _ = self.parse(body=text + "\n")
+            self.assertFalse(any(l.startswith("prayers,") for l in lines), text)
+
     def test_other_text_is_not_steps(self):
         for text in ("Walking to the gym was nice", "felt like 10000 steps", "8432", "bench 135x8 steps"):
             lines, _ = self.parse(body=text + "\n")
