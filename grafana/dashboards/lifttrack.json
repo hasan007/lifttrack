@@ -6,7 +6,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 13,
+  "version": 14,
   "editable": true,
   "refresh": "5m",
   "time": {
@@ -178,7 +178,19 @@
         "orientation": "auto",
         "showThresholdLabels": false,
         "showThresholdMarkers": true
-      }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "mind": 0,
+              "body": 1,
+              "spirit": 2
+            }
+          }
+        }
+      ]
     },
     {
       "id": 14,
