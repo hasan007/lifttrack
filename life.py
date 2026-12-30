@@ -41,11 +41,11 @@ import insights as ins
 
 PRAYERS_PER_DAY = 5
 WINDOW = 7
-MEASURES = {"steps": "count", "protein": "grams", "pages": "count", "prayers": "count"}
+MEASURES = {"steps": "count", "protein": "grams", "creatine": "grams", "pages": "count", "prayers": "count"}
 
 DAILY_FLUX = '''from(bucket: "{bucket}")
   |> range(start: -{days}d)
-  |> filter(fn: (r) => (r._measurement == "steps" and r._field == "count") or (r._measurement == "protein" and r._field == "grams") or (r._measurement == "pages" and r._field == "count") or (r._measurement == "prayers" and r._field == "count"))
+  |> filter(fn: (r) => (r._measurement == "steps" and r._field == "count") or (r._measurement == "protein" and r._field == "grams") or (r._measurement == "creatine" and r._field == "grams") or (r._measurement == "pages" and r._field == "count") or (r._measurement == "prayers" and r._field == "count"))
   |> toFloat()
   |> keep(columns: ["_time", "_value", "who", "_measurement"])
   |> group()
@@ -170,6 +170,70 @@ def summary_text(scores: dict, targets: dict) -> str | None:
     return text
 
 
+def takeaway_text(day: date, series: dict, days: dict, targets: dict) -> str | None:
+    """A short verdict on one day. days: day -> exercise -> rows (lifting). None if nothing was logged.
+
+    A habit counts as missed only if it was logged on this day or in the 6 days before it.
+    """
+    wins, misses = [], []
+    prs = []
+    if day in days:
+        facts = ins.daily_facts({d: v for d, v in days.items() if d <= day})
+        prs = [ins._name(e["exercise"]) for e in facts["entries"] if e["pr"]]
+        if prs:
+            wins.append("new best on " + (", ".join(prs) if len(prs) <= 2 else f"{len(prs)} lifts"))
+        else:
+            wins.append(f"{facts['sets']} set{'' if facts['sets'] == 1 else 's'} lifted")
+
+    def tracked(m):
+        return any(d in series.get(m, {}) for d in window_days(day))
+
+    for m, label, unit in (("steps", "steps", ""), ("protein", "protein", "g"), ("pages", "pages", ""),
+                           ("prayers", "prayers", ""), ("creatine", "creatine", "g")):
+        if not tracked(m):
+            continue
+        v = series[m].get(day)
+        goal = PRAYERS_PER_DAY if m == "prayers" else targets.get(m)  # creatine has no target: taken or not
+        if v is not None and (goal is None or v >= goal):
+            wins.append("creatine taken" if m == "creatine" else
+                        f"all {PRAYERS_PER_DAY} prayers" if m == "prayers" else f"{v:,.0f}{unit} {label}")
+        elif v is None:
+            misses.append(f"no {label} logged")
+        else:
+            misses.append(f"{label} {v:,.0f}{unit} of {goal:,.0f}{unit}")
+
+    if not wins and not misses:
+        return None
+    if not wins:
+        verdict = "Thin day"
+    elif not misses:
+        verdict = "Record day" if prs else "Clean sweep" if len(wins) > 1 else "Box ticked"
+    elif prs:
+        verdict = "Record day, loose ends"
+    else:
+        verdict = "Solid day" if len(wins) > len(misses) else "Work to do"
+    text = f"{ins._fmt_date(day)}. {verdict}."
+    if wins:
+        text += " Won: " + ", ".join(wins) + "."
+    if misses:
+        text += " Missed: " + ", ".join(misses) + "."
+    return text
+
+
+def takeaway_lines(daily: dict, grouped: dict, today: date, targets: dict) -> list[str]:
+    """Coach note lines for each person's last two logged days (so late edits to yesterday still show)."""
+    lines = []
+    for who_raw in sorted(set(daily) | set(grouped)):
+        who = re.sub(r"[^a-z0-9]+", "-", who_raw.lower()).strip("-")
+        series, days = daily.get(who_raw, {}), grouped.get(who_raw, {})
+        logged = {d for v in series.values() for d in v} | set(days)
+        for day in sorted(d for d in logged if d <= today)[-2:]:
+            text = takeaway_text(day, series, days, targets)
+            if who and text:
+                lines.append(ins.line(who, "takeaway", ins.noon_ns(day), text))
+    return lines
+
+
 def compute(daily: dict, session_days: dict, today: date, targets: dict, history: int = 60) -> dict:
     """who -> [(day, scores)] for the last `history` days (oldest first)."""
     out = {}
@@ -234,10 +298,13 @@ def main(argv=None) -> int:
     if not results:
         return 0
     lines = to_lines(results, today, targets)
+    takeaways = takeaway_lines(daily, ins.group_rows(rows), today, targets)
+    lines += takeaways
     if not args.push:
         for who, days in results.items():
             sc = days[-1][1]
             print(f"{who}: mind={sc['mind']} body={sc['body']} spirit={sc['spirit']}  {summary_text(sc, targets) or ''}")
+        print("\n".join(takeaways))
         return 0
     try:
         ins.write(lines, url, env["INFLUX_ORG"], env["INFLUX_BUCKET"], env["INFLUX_TOKEN"])

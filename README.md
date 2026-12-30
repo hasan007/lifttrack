@@ -78,7 +78,9 @@ If the dropdowns come up empty, open the dashboard's Settings > Variables, click
 
 `insights.py` reads everyone's sets from InfluxDB and writes short notes back into it: one per person for their latest session (new e1RM bests, ups and downs vs the last session) and a rolling 7-day recap (sessions, volume change, bests, training days out of the last 28). The dashboard's **Coach notes** table shows them and follows the Athlete dropdown.
 
-The background job runs it right after each sync, and it only writes when the facts changed. To enable it after pulling this update:
+`life.py` adds a short **takeaway** for each of a person's last two logged days: a verdict, what was won (new bests, targets hit) and what was missed. It is rule-based, with no model.
+
+The background job runs it right after each sync, and `insights.py` only writes when the facts changed. To enable it after pulling this update:
 
 ```bash
 git pull
