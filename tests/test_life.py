@@ -57,13 +57,13 @@ class TakeawayTests(unittest.TestCase):
     def test_clean_sweep(self):
         series = {"protein": {TODAY: 180}, "creatine": {TODAY: 5}}
         text = life.takeaway_text(TODAY, series, {}, T)
-        self.assertEqual(text, "Dec 10. Clean sweep. Won: 180g protein, creatine taken.")
+        self.assertEqual(text, life.ins.pick(["Clean sweep, 2 for 2.", "2 for 2. No notes."], TODAY))
 
     def test_misses(self):
         y = TODAY - timedelta(days=1)
         series = {"protein": {TODAY: 100}, "creatine": {y: 5}}
         text = life.takeaway_text(TODAY, series, {}, T)
-        self.assertEqual(text, "Dec 10. Thin day. Missed: protein 100g of 150g, no creatine logged.")
+        self.assertEqual(text, life.ins.pick(["0 for 2. Wake up.", "0 for 2. Reset tomorrow."], TODAY))
 
     def test_lines_cover_last_two_days(self):
         daily = {"sam": {"pages": days(5, 20)}}

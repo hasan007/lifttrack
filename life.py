@@ -198,26 +198,25 @@ def takeaway_text(day: date, series: dict, days: dict, targets: dict) -> str | N
             wins.append("creatine taken" if m == "creatine" else
                         f"all {PRAYERS_PER_DAY} prayers" if m == "prayers" else f"{v:,.0f}{unit} {label}")
         elif v is None:
-            misses.append(f"no {label} logged")
+            misses.append(label)
         else:
-            misses.append(f"{label} {v:,.0f}{unit} of {goal:,.0f}{unit}")
+            misses.append(label)
 
     if not wins and not misses:
         return None
+    won, total = len(wins), len(wins) + len(misses)
+    owed = " and ".join(misses) if len(misses) <= 2 else f"{len(misses)} habits"
+    if prs:
+        head = f"PR on {prs[0]}" if len(prs) == 1 else f"{len(prs)} PRs"
+        return head + (f". Still owed: {owed}." if misses else ". Flawless day.")
+    if not misses:
+        if total == 1:
+            return ins.pick(["Box ticked: {}.", "Done: {}."], day).format(wins[0])
+        return ins.pick([f"Clean sweep, {won} for {total}.", f"{won} for {total}. No notes."], day)
     if not wins:
-        verdict = "Thin day"
-    elif not misses:
-        verdict = "Record day" if prs else "Clean sweep" if len(wins) > 1 else "Box ticked"
-    elif prs:
-        verdict = "Record day, loose ends"
-    else:
-        verdict = "Solid day" if len(wins) > len(misses) else "Work to do"
-    text = f"{ins._fmt_date(day)}. {verdict}."
-    if wins:
-        text += " Won: " + ", ".join(wins) + "."
-    if misses:
-        text += " Missed: " + ", ".join(misses) + "."
-    return text
+        return ins.pick([f"0 for {total}. Wake up.", f"0 for {total}. Reset tomorrow."], day)
+    tail = "Solid" if won > len(misses) else "Do better"
+    return f"{won} for {total}. {tail}: fix {owed}."
 
 
 def takeaway_lines(daily: dict, grouped: dict, today: date, targets: dict) -> list[str]:

@@ -117,24 +117,43 @@ def daily_facts(days: dict) -> dict:
             "entries": entries}
 
 
+def pick(options: list[str], day: date) -> str:
+    """Rotate phrasings by date, so the same day always reads the same."""
+    return options[day.toordinal() % len(options)]
+
+
+def _cap(s: str) -> str:
+    return s[:1].upper() + s[1:]
+
+
+def _num(x: float) -> str:
+    return f"{x:.1f}".removesuffix(".0")
+
+
 def daily_text(f: dict) -> str:
     d = date.fromisoformat(f["date"])
-    lifts = f"{f['lifts']} lift" + ("" if f["lifts"] == 1 else "s")
-    sets = f"{f['sets']} set" + ("" if f["sets"] == 1 else "s")
-    parts = [f"{_fmt_date(d)}: {lifts}, {sets}, {f['volume']:,} total volume."]
     es = f["entries"]
     prs = [e for e in es if e["pr"]]
+    ups = sorted((e for e in es if (e["delta"] or 0) > 0), key=lambda e: -e["delta"])
+    downs = sorted((e for e in es if (e["delta"] or 0) < 0), key=lambda e: e["delta"])
+    lifts = f"{f['lifts']} lift" + ("" if f["lifts"] == 1 else "s")
+    sets = f"{f['sets']} set" + ("" if f["sets"] == 1 else "s")
+    if len(prs) == 1:
+        lift, v = _name(prs[0]["exercise"]), _num(prs[0]["best_e1rm"])
+        return pick([f"{_cap(lift)} PR: {v}. Take a bow.", f"New {lift} best: {v}. Big day."], d)
     if prs:
-        parts.append("New e1RM best: " + ", ".join(f"{_name(e['exercise'])} {e['best_e1rm']:.1f}" for e in prs) + ".")
-    ups = sorted((e for e in es if not e["pr"] and e["delta"] and e["delta"] > 0), key=lambda e: -e["delta"])[:3]
-    if ups:
-        parts.append("Up on last session: " + ", ".join(f"{_name(e['exercise'])} +{e['delta']:.1f}" for e in ups) + ".")
-    downs = sorted((e for e in es if e["delta"] and e["delta"] < 0), key=lambda e: e["delta"])[:2]
-    if downs:
-        parts.append("Down: " + ", ".join(f"{_name(e['exercise'])} {e['delta']:.1f}" for e in downs) + ".")
+        return pick([f"{len(prs)} PRs in one day. Ridiculous.", f"{len(prs)} new bests. On fire."], d)
     if all(e["prev_e1rm"] is None for e in es):
-        parts.append("First time logging these lifts.")
-    return " ".join(parts)
+        return f"First reps on the board: {lifts}."
+    if ups and downs:
+        return f"{_cap(_name(ups[0]['exercise']))} up, {_name(downs[0]['exercise'])} down. Mixed bag."
+    if ups:
+        lift, x = _name(ups[0]["exercise"]), _num(ups[0]["delta"])
+        return pick([f"{_cap(lift)} up {x}. Keep pushing.", f"{_cap(lift)} climbing: +{x}."], d)
+    if downs:
+        lift, x = _name(downs[0]["exercise"]), _num(-downs[0]["delta"])
+        return pick([f"{_cap(lift)} slid {x}. Win it back.", f"{_cap(lift)} down {x}. Not good enough."], d)
+    return pick([f"{lifts}, {sets}. Held the line.", f"{lifts}, {sets}. Now add a rep."], d)
 
 
 def weekly_facts(days: dict, today: date) -> dict:
@@ -168,29 +187,32 @@ def weekly_facts(days: dict, today: date) -> dict:
 
 
 def weekly_text(f: dict) -> str:
-    if f["sessions"] == 0:
-        last = date.fromisoformat(f["last_session"])
-        return f"No sessions in the last 7 days. Last session {_fmt_date(last)} ({f['days_since']} days ago)."
-    s = "session" if f["sessions"] == 1 else "sessions"
-    vol = f"Volume {f['volume']:,}" + (f" ({f['volume_pct']:+.1f}%)" if f["volume_pct"] is not None else "")
-    parts = [f"Last 7 days: {f['sessions']} {s} (previous 7 days: {f['sessions_prev']}). {vol}."]
-    es = f["entries"]
-    prs = [e for e in es if e["pr"]]
+    d = date.fromisoformat(f["today"])
+    n, prev = f["sessions"], f["sessions_prev"]
+    if n == 0:
+        off = f["days_since"]
+        return pick([f"{off} days off. The bar misses you.", f"{off} days cold. Get under the bar."], d)
+    s = f"{n} session" + ("" if n == 1 else "s")
+    prs = sum(1 for e in f["entries"] if e["pr"])
     if prs:
-        parts.append("New e1RM best: " + ", ".join(f"{_name(e['exercise'])} {e['best_e1rm']:.1f}" for e in prs) + ".")
-    ups = sorted((e for e in es if not e["pr"] and e["delta"] and e["delta"] > 0), key=lambda e: -e["delta"])[:3]
-    if ups:
-        parts.append("Up on the week before: " + ", ".join(f"{_name(e['exercise'])} +{e['delta']:.1f}" for e in ups) + ".")
-    downs = sorted((e for e in es if e["delta"] and e["delta"] < 0), key=lambda e: e["delta"])[:2]
-    if downs:
-        parts.append("Down: " + ", ".join(f"{_name(e['exercise'])} {e['delta']:.1f}" for e in downs) + ".")
-    parts.append(f"Trained {f['training_days_28']} of the last 28 days.")
-    return " ".join(parts)
+        return f"{prs} PR{'' if prs == 1 else 's'} in {s}. Rolling."
+    if not prev:
+        return f"Back in it: {s}. Now stack another week."
+    if n > prev:
+        return pick([f"{s}, up from {prev}. Momentum.", f"{s}, up from {prev}. Keep it going."], d)
+    if n < prev:
+        return f"{s}, down from {prev}. Tighten up."
+    pct = f["volume_pct"] or 0
+    if pct > 0:
+        return f"{s}, volume up {_num(pct)}%. Stacking."
+    if pct < 0:
+        return f"{s}, volume down {_num(-pct)}%. Push back."
+    return f"{s}, same as last week. Raise the bar."
 
 
 # --------------------------------------------------------------------------- optional model rewrite
 
-PROMPT_VERSION = "coach-2"  # bump when the prompt changes so cached notes are rewritten
+PROMPT_VERSION = "coach-3"  # bump when the prompt changes so cached notes are rewritten
 
 NUM_RE = re.compile(r"\d[\d,]*\.?\d*")
 
