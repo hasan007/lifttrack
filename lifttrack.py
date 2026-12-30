@@ -9,6 +9,7 @@ Note format (one note per workout):
              bw 182            logs bodyweight
              steps 8432        logs that day's step count (also: Walking - 10,000 steps)
              protein 150g      logs that day's protein in grams (also: Protein - 150g, 150g protein)
+             creatine 5g       logs that day's creatine in grams (also: Creatine - 5g, 5g creatine)
              pages 25          logs pages read that day (also: Reading - 25 pages)
              prayers 5         logs prayers prayed that day, 0 to 5 (also: prayers fajr dhuhr asr)
 
@@ -45,6 +46,9 @@ _GRAMS = r"(?P<g>\d+(?:\.\d+)?)\s*(?:g|gr|grams?)?"
 # "Protein 150g", "protein: 150", "Protein - 150 g", "150g protein"
 PROTEIN_RE = re.compile(rf"^protein\s*[:=\-\u2013\u2014]?\s*{_GRAMS}\s*$", re.IGNORECASE)
 PROTEIN_TRAIL_RE = re.compile(rf"^(?P<g>\d+(?:\.\d+)?)\s*(?:g|gr|grams?)\s+(?:of\s+)?protein\s*$", re.IGNORECASE)
+# "Creatine 5g", "creatine: 5", "Creatine - 5 g", "5g creatine"
+CREATINE_RE = re.compile(rf"^creatine\s*[:=\-\u2013\u2014]?\s*{_GRAMS}\s*$", re.IGNORECASE)
+CREATINE_TRAIL_RE = re.compile(r"^(?P<g>\d+(?:\.\d+)?)\s*(?:g|gr|grams?)\s+(?:of\s+)?creatine\s*$", re.IGNORECASE)
 _COUNT = r"(?P<n>\d{1,4})"
 # "pages 25", "Reading - 25 pages", "read: 25", "25 pages"
 PAGES_RE = re.compile(rf"^(?:pages?|read(?:ing)?)\s*[:=\-\u2013\u2014]?\s*{_COUNT}\s*(?:pages?)?\s*$", re.IGNORECASE)
@@ -158,11 +162,12 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
         bw = BW_RE.match(line)
         st = STEPS_RE.match(line) or STEPS_TRAIL_RE.match(line)
         pr = PROTEIN_RE.match(line) or PROTEIN_TRAIL_RE.match(line)
+        cr = CREATINE_RE.match(line) or CREATINE_TRAIL_RE.match(line)
         pg = PAGES_RE.match(line) or PAGES_TRAIL_RE.match(line)
         pray = count_prayers(line)
         tokens = line.split()
         name_parts, sets, bad = [], [], []
-        if not bw and not st and not pr and not pg and pray is None:
+        if not bw and not st and not pr and not cr and not pg and pray is None:
             for tok in tokens:
                 sm = SET_RE.match(tok)
                 if sm:
@@ -191,6 +196,9 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
         if pr:
             # one point per athlete per day, like steps
             lines.append(f"protein,who={who} grams={fmt(float(pr.group('g')))} {base_ns}")
+            continue
+        if cr:
+            lines.append(f"creatine,who={who} grams={fmt(float(cr.group('g')))} {base_ns}")
             continue
         if st:
             # one point per athlete per day: re-imports and a corrected number overwrite it

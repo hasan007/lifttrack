@@ -98,6 +98,19 @@ class ParseTests(unittest.TestCase):
             lines, _ = self.parse(body=text + "\n")
             self.assertFalse(any(l.startswith("protein,") for l in lines), text)
 
+    def test_creatine_lines(self):
+        for text, g in (("Creatine 5g", "5.0"), ("creatine: 5", "5.0"), ("Creatine - 3.5 g", "3.5"),
+                        ("5g creatine", "5.0"), ("5 grams of creatine", "5.0")):
+            lines, warns = self.parse(body=text + "\n")
+            self.assertEqual(len(lines), 1, text)
+            self.assertTrue(lines[0].startswith(f"creatine,who=sam grams={g} "), lines[0])
+            self.assertEqual(warns, [], text)
+
+    def test_creatine_not_confused(self):
+        for text in ("creatine", "forgot creatine", "creatine after workout"):
+            lines, _ = self.parse(body=text + "\n")
+            self.assertFalse(any(l.startswith("creatine,") for l in lines), text)
+
     def test_pages_lines(self):
         for text, n in (("pages 25", 25), ("Pages: 40", 40), ("Reading - 25 pages", 25), ("read 12", 12), ("30 pages", 30)):
             lines, warns = self.parse(body=text + "\n")
