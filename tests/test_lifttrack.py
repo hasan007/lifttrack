@@ -111,6 +111,19 @@ class ParseTests(unittest.TestCase):
             lines, _ = self.parse(body=text + "\n")
             self.assertFalse(any(l.startswith("creatine,") for l in lines), text)
 
+    def test_vo2max_lines(self):
+        for text, v in (("vo2max 42", "42.0"), ("VO2 Max: 42.5", "42.5"), ("Vo2 max - 39 ml/kg/min", "39.0"),
+                        ("vo2 41.2", "41.2"), ("43 VO2max", "43.0")):
+            lines, warns = self.parse(body=text + "\n")
+            self.assertEqual(len(lines), 1, text)
+            self.assertTrue(lines[0].startswith(f"vo2max,who=sam value={v} "), lines[0])
+            self.assertEqual(warns, [], text)
+
+    def test_vo2max_not_confused(self):
+        for text in ("vo2 max", "vo2 max intervals today", "vo2 max 4 rounds"):
+            lines, _ = self.parse(body=text + "\n")
+            self.assertFalse(any(l.startswith("vo2max,") for l in lines), text)
+
     def test_pages_lines(self):
         for text, n in (("pages 25", 25), ("Pages: 40", 40), ("Reading - 25 pages", 25), ("read 12", 12), ("30 pages", 30)):
             lines, warns = self.parse(body=text + "\n")

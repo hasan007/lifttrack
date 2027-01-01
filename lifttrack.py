@@ -10,6 +10,7 @@ Note format (one note per workout):
              steps 8432        logs that day's step count (also: Walking - 10,000 steps)
              protein 150g      logs that day's protein in grams (also: Protein - 150g, 150g protein)
              creatine 5g       logs that day's creatine in grams (also: Creatine - 5g, 5g creatine)
+             vo2max 42.5       logs that day's VO2 max, e.g. from Apple Watch (also: VO2 Max - 42.5)
              pages 25          logs pages read that day (also: Reading - 25 pages)
              prayers 5         logs prayers prayed that day, 0 to 5 (also: prayers fajr dhuhr asr)
 
@@ -49,6 +50,10 @@ PROTEIN_TRAIL_RE = re.compile(rf"^(?P<g>\d+(?:\.\d+)?)\s*(?:g|gr|grams?)\s+(?:of
 # "Creatine 5g", "creatine: 5", "Creatine - 5 g", "5g creatine"
 CREATINE_RE = re.compile(rf"^creatine\s*[:=\-\u2013\u2014]?\s*{_GRAMS}\s*$", re.IGNORECASE)
 CREATINE_TRAIL_RE = re.compile(r"^(?P<g>\d+(?:\.\d+)?)\s*(?:g|gr|grams?)\s+(?:of\s+)?creatine\s*$", re.IGNORECASE)
+# "VO2max 42.5", "vo2 max: 42", "VO2 Max - 42.5 ml/kg/min", "42.5 vo2max"
+_VO2 = r"(?P<v>\d{2}(?:\.\d+)?)"
+VO2_RE = re.compile(rf"^vo[2\u2082]\s*(?:max)?\s*[:=\-\u2013\u2014]?\s*{_VO2}\s*(?:ml/kg/min)?\s*$", re.IGNORECASE)
+VO2_TRAIL_RE = re.compile(rf"^{_VO2}\s+vo[2\u2082]\s*(?:max)?\s*$", re.IGNORECASE)
 _COUNT = r"(?P<n>\d{1,4})"
 # "pages 25", "Reading - 25 pages", "read: 25", "25 pages"
 PAGES_RE = re.compile(rf"^(?:pages?|read(?:ing)?)\s*[:=\-\u2013\u2014]?\s*{_COUNT}\s*(?:pages?)?\s*$", re.IGNORECASE)
@@ -165,9 +170,10 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
         cr = CREATINE_RE.match(line) or CREATINE_TRAIL_RE.match(line)
         pg = PAGES_RE.match(line) or PAGES_TRAIL_RE.match(line)
         pray = count_prayers(line)
+        vo = VO2_RE.match(line) or VO2_TRAIL_RE.match(line)
         tokens = line.split()
         name_parts, sets, bad = [], [], []
-        if not bw and not st and not pr and not cr and not pg and pray is None:
+        if not bw and not st and not pr and not cr and not pg and not vo and pray is None:
             for tok in tokens:
                 sm = SET_RE.match(tok)
                 if sm:
@@ -189,6 +195,9 @@ def parse_note(title: str, body: str, default_who: str, warn=lambda m: None) -> 
             continue
         if pray is not None:
             lines.append(f"prayers,who={who} count={pray}i {base_ns}")
+            continue
+        if vo:
+            lines.append(f"vo2max,who={who} value={fmt(float(vo.group('v')))} {base_ns}")
             continue
         if pg:
             lines.append(f"pages,who={who} count={int(pg.group('n'))}i {base_ns}")
